@@ -1,4 +1,4 @@
-package io.github.newwaycommunity.ui.screen
+package app.vercel.newwaycommunity.ui.screen
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.fillMaxSize

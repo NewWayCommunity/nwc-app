@@ -4,7 +4,7 @@
     @com.google.firebase.database.PropertyName <methods>;
 }
 
--keep class io.github.newwaycommunity.model.** { *; }
+-keep class app.vercel.newwaycommunity.model.** { *; }
 
 -keep class coil.** { *; }
 -dontwarn coil.**

@@ -1,4 +1,4 @@
-package io.github.newwaycommunity.util
+package app.vercel.newwaycommunity.util
 
 import android.content.Context
 import android.net.ConnectivityManager

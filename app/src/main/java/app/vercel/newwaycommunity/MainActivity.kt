@@ -1,4 +1,4 @@
-package io.github.newwaycommunity
+package app.vercel.newwaycommunity
 
 import android.graphics.Color
 import android.media.MediaPlayer
@@ -12,9 +12,9 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.core.view.WindowCompat
-import io.github.newwaycommunity.ui.screen.MainScreen
-import io.github.newwaycommunity.ui.theme.AppTheme
-import io.github.newwaycommunity.viewmodel.MainViewModel
+import app.vercel.newwaycommunity.ui.screen.MainScreen
+import app.vercel.newwaycommunity.ui.theme.AppTheme
+import app.vercel.newwaycommunity.viewmodel.MainViewModel
 
 class MainActivity : ComponentActivity() {
     
