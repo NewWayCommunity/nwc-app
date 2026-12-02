@@ -76,6 +76,9 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
+import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -91,6 +94,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
@@ -334,10 +338,10 @@ fun MainScreen(viewModel: MainViewModel) {
                     }
                 )
             } else {
-                ModalNavigationDrawer(
-                    drawerState = drawerState,
-                    drawerContent = {
-                        MaterialExpressiveTheme(motionScheme = MotionScheme.standard()) {
+                MaterialExpressiveTheme(motionScheme = MotionScheme.standard()) {
+                    ModalNavigationDrawer(
+                        drawerState = drawerState,
+                        drawerContent = {
                             ModalDrawerSheet(
                                 modifier = Modifier.width(305.dp),
                                 drawerContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
@@ -359,6 +363,7 @@ fun MainScreen(viewModel: MainViewModel) {
                                         color = MaterialTheme.colorScheme.primary,
                                         modifier = Modifier.padding(horizontal = 24.dp, vertical = 10.dp)
                                     )
+                                    HorizontalDivider(modifier = Modifier.padding(horizontal = 24.dp, vertical = 6.dp))
 
                                     Text(
                                         text = "Categorias",
@@ -497,16 +502,14 @@ fun MainScreen(viewModel: MainViewModel) {
                                             .padding(horizontal = 12.dp, vertical = 2.dp)
                                     )
 
-                                    // Monetiza.link banner (matching website sidebar)
-                                    Box(modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) {
-                                        MonetizaBannerCard(
-                                            onClick = {
-                                                try {
-                                                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(NwcConstants.MONETIZA_URL)))
-                                                } catch (_: Exception) {}
-                                            }
-                                        )
-                                    }
+                                    // Monetiza.link banner (hidden automatically if not loaded)
+                                    MonetizaBannerCard(
+                                        onClick = {
+                                            try {
+                                                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(NwcConstants.MONETIZA_URL)))
+                                            } catch (_: Exception) {}
+                                        }
+                                    )
 
                                     // Visitar site button (styled like website's Instalar app button)
                                     FilledTonalButton(
@@ -623,9 +626,9 @@ fun MainScreen(viewModel: MainViewModel) {
                                 }
                             }
                         }
-                    }
-                ) {
-                    Scaffold(
+                    ) {
+                        MaterialExpressiveTheme(motionScheme = MotionScheme.expressive()) {
+                            Scaffold(
                         containerColor = Color.Transparent,
                         topBar = {
                             // Website-style Title Bar: Menu + Search Bar + Favorites, plus Section Pills below (NO website logo, NO auth logo)
@@ -651,20 +654,24 @@ fun MainScreen(viewModel: MainViewModel) {
                                             Icon(painterResource(R.drawable.ic_outline_menu_24), contentDescription = "Menu")
                                         }
 
-                                        // Compact Search Bar inside Title Bar (highlighted when focused)
+                                        // Compact Search Bar inside Title Bar (highlighted when focused, dimmed when disabled)
+                                        val searchEnabled = isOnline && !isLoading
                                         Surface(
                                             modifier = Modifier
                                                 .weight(1f)
-                                                .height(44.dp),
+                                                .height(44.dp)
+                                                .graphicsLayer { alpha = if (searchEnabled) 1f else 0.38f },
                                             shape = CircleShape,
-                                            color = if (isSearchFocused) {
+                                            color = if (!searchEnabled) {
+                                                MaterialTheme.colorScheme.surfaceContainer
+                                            } else if (isSearchFocused) {
                                                 MaterialTheme.colorScheme.surfaceContainerHighest
                                             } else {
                                                 MaterialTheme.colorScheme.surfaceContainerHigh
                                             },
                                             border = BorderStroke(
-                                                width = if (isSearchFocused) 2.dp else 1.dp,
-                                                color = if (isSearchFocused) {
+                                                width = if (searchEnabled && isSearchFocused) 2.dp else 1.dp,
+                                                color = if (searchEnabled && isSearchFocused) {
                                                     MaterialTheme.colorScheme.primary
                                                 } else {
                                                     MaterialTheme.colorScheme.outlineVariant
@@ -784,7 +791,18 @@ fun MainScreen(viewModel: MainViewModel) {
                             }
                         }
                     ) { scaffoldPadding ->
-                        Column(
+                        val pullToRefreshState = rememberPullToRefreshState()
+                        PullToRefreshBox(
+                            isRefreshing = isLoading && isOnline,
+                            onRefresh = { viewModel.refreshCatalog() },
+                            state = pullToRefreshState,
+                            indicator = {
+                                PullToRefreshDefaults.LoadingIndicator(
+                                    state = pullToRefreshState,
+                                    isRefreshing = isLoading && isOnline,
+                                    modifier = Modifier.align(Alignment.TopCenter)
+                                )
+                            },
                             modifier = Modifier
                                 .fillMaxSize()
                                 .padding(scaffoldPadding)
@@ -792,31 +810,46 @@ fun MainScreen(viewModel: MainViewModel) {
                                 .pointerInput(Unit) { detectTapGestures(onTap = { focusManager.clearFocus() }) }
                         ) {
                             if (!isOnline) {
-                                Column(
-                                    modifier = Modifier
-                                        .fillMaxSize()
-                                        .padding(24.dp),
-                                    verticalArrangement = Arrangement.Center,
-                                    horizontalAlignment = Alignment.CenterHorizontally
-                                ) {
-                                    Icon(
-                                        painter = painterResource(R.drawable.ic_outline_wifi_off_24),
-                                        contentDescription = null,
-                                        modifier = Modifier.size(64.dp),
-                                        tint = MaterialTheme.colorScheme.error
-                                    )
-                                    Spacer(modifier = Modifier.height(16.dp))
-                                    Text(
-                                        text = "Sem conexão",
-                                        style = MaterialTheme.typography.headlineSmall,
-                                        color = MaterialTheme.colorScheme.onBackground
-                                    )
-                                    Spacer(modifier = Modifier.height(8.dp))
-                                    Text(
-                                        text = "Verifique sua internet para carregar o catálogo.",
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        textAlign = TextAlign.Center
+                                Column(modifier = Modifier.fillMaxSize()) {
+                                    Column(
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .fillMaxWidth()
+                                            .padding(24.dp),
+                                        verticalArrangement = Arrangement.Center,
+                                        horizontalAlignment = Alignment.CenterHorizontally
+                                    ) {
+                                        Icon(
+                                            painter = painterResource(R.drawable.ic_outline_wifi_off_24),
+                                            contentDescription = null,
+                                            modifier = Modifier.size(64.dp),
+                                            tint = MaterialTheme.colorScheme.error
+                                        )
+                                        Spacer(modifier = Modifier.height(16.dp))
+                                        Text(
+                                            text = "Sem conexão",
+                                            style = MaterialTheme.typography.headlineSmall,
+                                            color = MaterialTheme.colorScheme.onBackground
+                                        )
+                                        Spacer(modifier = Modifier.height(8.dp))
+                                        Text(
+                                            text = "Verifique sua internet para carregar o catálogo.",
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            textAlign = TextAlign.Center
+                                        )
+                                    }
+                                    SiteFooter(
+                                        onDiscordClick = {
+                                            try {
+                                                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(NwcConstants.DISCORD_INVITE_URL)))
+                                            } catch (_: Exception) {}
+                                        },
+                                        onTelegramClick = {
+                                            try {
+                                                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(NwcConstants.TELEGRAM_URL)))
+                                            } catch (_: Exception) {}
+                                        }
                                     )
                                 }
                             } else if (isLoading) {
@@ -852,47 +885,66 @@ fun MainScreen(viewModel: MainViewModel) {
                                 }
 
                                 if (allGames.isEmpty()) {
-                                    Box(
-                                        modifier = Modifier.fillMaxSize().padding(32.dp),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Column(
-                                            horizontalAlignment = Alignment.CenterHorizontally,
-                                            verticalArrangement = Arrangement.spacedBy(12.dp)
+                                    Column(modifier = Modifier.fillMaxSize()) {
+                                        Box(
+                                            modifier = Modifier.weight(1f).fillMaxWidth().padding(32.dp),
+                                            contentAlignment = Alignment.Center
                                         ) {
-                                            Text(
-                                                text = "Nenhum jogo publicado ainda.",
-                                                style = MaterialTheme.typography.bodyLarge,
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                textAlign = TextAlign.Center
-                                            )
-                                            FilledTonalButton(
-                                                onClick = { viewModel.refreshCatalog() },
-                                                shape = CircleShape
+                                            Column(
+                                                horizontalAlignment = Alignment.CenterHorizontally,
+                                                verticalArrangement = Arrangement.spacedBy(12.dp)
                                             ) {
-                                                Icon(painterResource(R.drawable.ic_outline_refresh_24), contentDescription = null)
-                                                Spacer(modifier = Modifier.width(6.dp))
-                                                Text("Atualizar")
+                                                Text(
+                                                    text = "Nenhum jogo publicado ainda.",
+                                                    style = MaterialTheme.typography.bodyLarge,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                    textAlign = TextAlign.Center
+                                                )
+                                                FilledTonalButton(
+                                                    onClick = { viewModel.refreshCatalog() },
+                                                    shape = CircleShape
+                                                ) {
+                                                    Icon(painterResource(R.drawable.ic_outline_refresh_24), contentDescription = null)
+                                                    Spacer(modifier = Modifier.width(6.dp))
+                                                    Text("Atualizar")
+                                                }
                                             }
                                         }
+                                        SiteFooter(
+                                            onDiscordClick = {
+                                                try {
+                                                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(NwcConstants.DISCORD_INVITE_URL)))
+                                                } catch (_: Exception) {}
+                                            },
+                                            onTelegramClick = {
+                                                try {
+                                                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(NwcConstants.TELEGRAM_URL)))
+                                                } catch (_: Exception) {}
+                                            }
+                                        )
                                     }
                                 } else {
                                     LazyColumn(
                                         modifier = Modifier.fillMaxSize(),
-                                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
+                                        contentPadding = PaddingValues(top = 14.dp),
                                         verticalArrangement = Arrangement.spacedBy(18.dp)
                                     ) {
                                         if (featured != null) {
                                             item {
-                                                HomeHeroCard(
-                                                    game = featured,
-                                                    onClick = { selectedGameDetail = featured }
-                                                )
+                                                Box(modifier = Modifier.padding(horizontal = 16.dp)) {
+                                                    HomeHeroCard(
+                                                        game = featured,
+                                                        onClick = { selectedGameDetail = featured }
+                                                    )
+                                                }
                                             }
                                         }
 
                                         item {
-                                            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                            Column(
+                                                modifier = Modifier.padding(horizontal = 16.dp),
+                                                verticalArrangement = Arrangement.spacedBy(10.dp)
+                                            ) {
                                                 NwcConstants.SECTIONS.forEach { sec ->
                                                     val secList = allGames.filter { it.category.equals(sec, ignoreCase = true) }
                                                     val genreNames = secList.mapNotNull { it.genre.trim().takeIf { g -> g.isNotEmpty() } }.distinct()
@@ -913,7 +965,10 @@ fun MainScreen(viewModel: MainViewModel) {
                                         }
 
                                         item {
-                                            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                            Column(
+                                                modifier = Modifier.padding(horizontal = 16.dp),
+                                                verticalArrangement = Arrangement.spacedBy(10.dp)
+                                            ) {
                                                 Row(
                                                     verticalAlignment = Alignment.CenterVertically,
                                                     horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -972,59 +1027,73 @@ fun MainScreen(viewModel: MainViewModel) {
                                     }
                                 }
                             } else {
-                                // SECTION / FAVORITES / SEARCH RESULTS
-                                if (viewMode == CatalogViewMode.SECTION && sectionGenres.size > 1 && searchQuery.isBlank()) {
-                                    Row(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .horizontalScroll(rememberScrollState())
-                                            .padding(horizontal = 16.dp, vertical = 8.dp),
-                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                    ) {
-                                        sectionGenres.forEach { genre ->
-                                            val selected = selectedGenre == genre
-                                            FilterChip(
-                                                selected = selected,
-                                                onClick = { viewModel.setSelectedGenre(genre) },
-                                                label = { Text(genre, style = MaterialTheme.typography.labelMedium) },
-                                                shape = CircleShape,
-                                                colors = FilterChipDefaults.filterChipColors(
-                                                    selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
-                                                    selectedLabelColor = MaterialTheme.colorScheme.onSecondaryContainer
-                                                )
-                                            )
-                                        }
-                                    }
-                                }
-
-                                if (games.isEmpty()) {
-                                    Box(
-                                        modifier = Modifier.fillMaxSize().padding(32.dp),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Column(
-                                            horizontalAlignment = Alignment.CenterHorizontally,
-                                            verticalArrangement = Arrangement.spacedBy(12.dp)
+                                Column(modifier = Modifier.fillMaxSize()) {
+                                    if (viewMode == CatalogViewMode.SECTION && sectionGenres.size > 1 && searchQuery.isBlank()) {
+                                        Row(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .horizontalScroll(rememberScrollState())
+                                                .padding(horizontal = 16.dp, vertical = 8.dp),
+                                            horizontalArrangement = Arrangement.spacedBy(8.dp)
                                         ) {
-                                            Text(
-                                                text = if (viewMode == CatalogViewMode.FAVORITES) {
-                                                    "Você ainda não favoritou nenhum jogo."
-                                                } else {
-                                                    "Nenhum item encontrado."
-                                                },
-                                                style = MaterialTheme.typography.bodyLarge,
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                textAlign = TextAlign.Center
-                                            )
-                                            FilledTonalButton(
-                                                onClick = { viewModel.refreshCatalog() },
-                                                shape = CircleShape
-                                            ) {
-                                                Icon(painterResource(R.drawable.ic_outline_refresh_24), contentDescription = null)
-                                                Spacer(modifier = Modifier.width(6.dp))
-                                                Text("Atualizar")
+                                            sectionGenres.forEach { genre ->
+                                                val selected = selectedGenre == genre
+                                                FilterChip(
+                                                    selected = selected,
+                                                    onClick = { viewModel.setSelectedGenre(genre) },
+                                                    label = { Text(genre, style = MaterialTheme.typography.labelMedium) },
+                                                    shape = CircleShape,
+                                                    colors = FilterChipDefaults.filterChipColors(
+                                                        selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
+                                                        selectedLabelColor = MaterialTheme.colorScheme.onSecondaryContainer
+                                                    )
+                                                )
                                             }
                                         }
+                                    }
+
+                                if (games.isEmpty()) {
+                                    Column(modifier = Modifier.fillMaxSize()) {
+                                        Box(
+                                            modifier = Modifier.weight(1f).fillMaxWidth().padding(32.dp),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Column(
+                                                horizontalAlignment = Alignment.CenterHorizontally,
+                                                verticalArrangement = Arrangement.spacedBy(12.dp)
+                                            ) {
+                                                Text(
+                                                    text = if (viewMode == CatalogViewMode.FAVORITES) {
+                                                        "Você ainda não favoritou nenhum jogo."
+                                                    } else {
+                                                        "Nenhum item encontrado."
+                                                    },
+                                                    style = MaterialTheme.typography.bodyLarge,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                    textAlign = TextAlign.Center
+                                                )
+                                                FilledTonalButton(
+                                                    onClick = { viewModel.refreshCatalog() },
+                                                    shape = CircleShape
+                                                ) {
+                                                    Icon(painterResource(R.drawable.ic_outline_refresh_24), contentDescription = null)
+                                                    Spacer(modifier = Modifier.width(6.dp))
+                                                    Text("Atualizar")
+                                                }
+                                            }
+                                        }
+                                        SiteFooter(
+                                            onDiscordClick = {
+                                                try {
+                                                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(NwcConstants.DISCORD_INVITE_URL)))
+                                                } catch (_: Exception) {}
+                                            },
+                                            onTelegramClick = {
+                                                try {
+                                                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(NwcConstants.TELEGRAM_URL)))
+                                                } catch (_: Exception) {}
+                                            }
+                                        )
                                     }
                                 } else if (viewMode == CatalogViewMode.SECTION && selectedGenre == "Todos" && searchQuery.isBlank()) {
                                     // Website-style line-by-line carousels per genre
@@ -1052,44 +1121,50 @@ fun MainScreen(viewModel: MainViewModel) {
 
                                     LazyColumn(
                                         modifier = Modifier.fillMaxSize(),
-                                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+                                        contentPadding = PaddingValues(top = 12.dp),
                                         verticalArrangement = Arrangement.spacedBy(20.dp)
                                     ) {
                                         if (recentlyUpdated.isNotEmpty()) {
                                             item {
-                                                GenreCarouselRow(
-                                                    title = "Atualizados recentemente",
-                                                    count = recentlyUpdated.size,
-                                                    games = recentlyUpdated,
-                                                    favorites = favorites,
-                                                    iconRes = R.drawable.ic_outline_update_24,
-                                                    onGameClick = { selectedGameDetail = it },
-                                                    onFavoriteClick = { viewModel.toggleFavorite(it.id) }
-                                                )
+                                                Box(modifier = Modifier.padding(horizontal = 16.dp)) {
+                                                    GenreCarouselRow(
+                                                        title = "Atualizados recentemente",
+                                                        count = recentlyUpdated.size,
+                                                        games = recentlyUpdated,
+                                                        favorites = favorites,
+                                                        iconRes = R.drawable.ic_outline_update_24,
+                                                        onGameClick = { selectedGameDetail = it },
+                                                        onFavoriteClick = { viewModel.toggleFavorite(it.id) }
+                                                    )
+                                                }
                                             }
                                         }
                                         if (pinnedGames.isNotEmpty()) {
                                             item {
+                                                Box(modifier = Modifier.padding(horizontal = 16.dp)) {
+                                                    GenreCarouselRow(
+                                                        title = "Fixados",
+                                                        count = pinnedGames.size,
+                                                        games = pinnedGames,
+                                                        favorites = favorites,
+                                                        iconRes = R.drawable.ic_outline_keep_24,
+                                                        onGameClick = { selectedGameDetail = it },
+                                                        onFavoriteClick = { viewModel.toggleFavorite(it.id) }
+                                                    )
+                                                }
+                                            }
+                                        }
+                                        items(genreGroups, key = { it.key }) { (genreTitle, genreList) ->
+                                            Box(modifier = Modifier.padding(horizontal = 16.dp)) {
                                                 GenreCarouselRow(
-                                                    title = "Fixados",
-                                                    count = pinnedGames.size,
-                                                    games = pinnedGames,
+                                                    title = genreTitle,
+                                                    count = genreList.size,
+                                                    games = genreList,
                                                     favorites = favorites,
-                                                    iconRes = R.drawable.ic_outline_keep_24,
                                                     onGameClick = { selectedGameDetail = it },
                                                     onFavoriteClick = { viewModel.toggleFavorite(it.id) }
                                                 )
                                             }
-                                        }
-                                        items(genreGroups, key = { it.key }) { (genreTitle, genreList) ->
-                                            GenreCarouselRow(
-                                                title = genreTitle,
-                                                count = genreList.size,
-                                                games = genreList,
-                                                favorites = favorites,
-                                                onGameClick = { selectedGameDetail = it },
-                                                onFavoriteClick = { viewModel.toggleFavorite(it.id) }
-                                            )
                                         }
                                         item {
                                             SiteFooter(
@@ -1159,6 +1234,9 @@ fun MainScreen(viewModel: MainViewModel) {
                                     }
                                 }
                             }
+                            }
+                            }
+                        }
                         }
                     }
                 }

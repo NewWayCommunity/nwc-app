@@ -69,9 +69,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
+import coil.compose.AsyncImagePainter
+import coil.compose.rememberAsyncImagePainter
+import androidx.compose.foundation.Image
 import app.vercel.newwaycommunity.R
 import app.vercel.newwaycommunity.model.Game
 import app.vercel.newwaycommunity.model.NwcConstants
@@ -104,20 +108,13 @@ fun Modifier.shimmerModifier(): Modifier = composed {
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun ExpressiveLoadingBanner(modifier: Modifier = Modifier) {
-    Row(
+    Box(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 8.dp),
-        horizontalArrangement = Arrangement.Center,
-        verticalAlignment = Alignment.CenterVertically
+            .padding(vertical = 12.dp),
+        contentAlignment = Alignment.Center
     ) {
-        ContainedLoadingIndicator(modifier = Modifier.size(44.dp))
-        Spacer(modifier = Modifier.width(12.dp))
-        Text(
-            text = "Carregando catálogo...",
-            style = MaterialTheme.typography.titleSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
+        ContainedLoadingIndicator(modifier = Modifier.size(48.dp))
     }
 }
 
@@ -152,30 +149,14 @@ fun HomeHeroCard(
     game: Game,
     onClick: () -> Unit
 ) {
-    val interactionSource = remember { MutableInteractionSource() }
-    val isPressed by interactionSource.collectIsPressedAsState()
-    val scale by animateFloatAsState(
-        targetValue = if (isPressed) 0.98f else 1f,
-        animationSpec = spring(
-            dampingRatio = Spring.DampingRatioMediumBouncy,
-            stiffness = Spring.StiffnessMedium
-        ),
-        label = "HeroScale"
-    )
-
     val secShort = NwcConstants.SECTION_SHORT[game.category] ?: game.category
     val label = if (game.genre.isNotBlank()) "$secShort • ${game.genre}" else secShort
 
     Card(
         onClick = onClick,
-        interactionSource = interactionSource,
         modifier = Modifier
             .fillMaxWidth()
-            .height(220.dp)
-            .graphicsLayer {
-                scaleX = scale
-                scaleY = scale
-            },
+            .height(220.dp),
         shape = RoundedCornerShape(28.dp),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)
@@ -398,17 +379,6 @@ fun GameCard(
     onFavoriteClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val interactionSource = remember { MutableInteractionSource() }
-    val isPressed by interactionSource.collectIsPressedAsState()
-    val scale by animateFloatAsState(
-        targetValue = if (isPressed) 0.96f else 1f,
-        animationSpec = spring(
-            dampingRatio = Spring.DampingRatioMediumBouncy,
-            stiffness = Spring.StiffnessMedium
-        ),
-        label = "CardScale"
-    )
-
     val cardBorder = if (game.pinned) {
         BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary)
     } else {
@@ -420,13 +390,7 @@ fun GameCard(
 
     Card(
         onClick = onCardClick,
-        interactionSource = interactionSource,
-        modifier = modifier
-            .fillMaxWidth()
-            .graphicsLayer {
-                scaleX = scale
-                scaleY = scale
-            },
+        modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(18.dp),
         border = cardBorder,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
@@ -459,40 +423,41 @@ fun GameCard(
                     )
                 }
 
-                // Top-left badges ("Novo" / "Fixado")
-                Row(
-                    modifier = Modifier
-                        .align(Alignment.TopStart)
-                        .padding(5.dp),
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    if (game.isRecentlyAdded()) {
-                        Surface(
-                            shape = CircleShape,
-                            color = MaterialTheme.colorScheme.tertiaryContainer,
-                            contentColor = MaterialTheme.colorScheme.onTertiaryContainer
-                        ) {
-                            Text(
-                                text = "Novo",
-                                style = MaterialTheme.typography.labelSmall,
-                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
-                            )
-                        }
+                // Top-left badge ("Novo")
+                if (game.isRecentlyAdded()) {
+                    Surface(
+                        shape = CircleShape,
+                        color = MaterialTheme.colorScheme.tertiaryContainer,
+                        contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+                        modifier = Modifier
+                            .align(Alignment.TopStart)
+                            .padding(5.dp)
+                    ) {
+                        Text(
+                            text = "Novo",
+                            style = MaterialTheme.typography.labelSmall,
+                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                        )
                     }
-                    if (game.pinned) {
-                        Surface(
-                            shape = CircleShape,
-                            color = MaterialTheme.colorScheme.primary,
-                            contentColor = MaterialTheme.colorScheme.onPrimary,
-                            modifier = Modifier.size(20.dp)
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(
-                                    painter = painterResource(R.drawable.ic_outline_keep_24),
-                                    contentDescription = "Fixado",
-                                    modifier = Modifier.size(11.dp)
-                                )
-                            }
+                }
+
+                // Bottom-left pin badge ("Fixado")
+                if (game.pinned) {
+                    Surface(
+                        shape = CircleShape,
+                        color = MaterialTheme.colorScheme.primary,
+                        contentColor = MaterialTheme.colorScheme.onPrimary,
+                        modifier = Modifier
+                            .align(Alignment.BottomStart)
+                            .padding(5.dp)
+                            .size(22.dp)
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_outline_keep_24),
+                                contentDescription = "Fixado",
+                                modifier = Modifier.size(12.dp)
+                            )
                         }
                     }
                 }
@@ -802,23 +767,6 @@ fun GameDetailSheet(
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 Spacer(modifier = Modifier.height(16.dp))
 
-                if (game.directUrl.isNotBlank()) {
-                    Button(
-                        onClick = { onOpenUrl(game.directUrl) },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(50.dp),
-                        shape = CircleShape
-                    ) {
-                        Icon(painterResource(R.drawable.ic_outline_download_24), contentDescription = null)
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text("Download Direto", style = MaterialTheme.typography.labelLarge)
-                    }
-                    if (game.links.isNotEmpty()) {
-                        Spacer(modifier = Modifier.height(10.dp))
-                    }
-                }
-
                 if (game.links.size > 1 && !showAllLinks) {
                     FilledTonalButton(
                         onClick = { showAllLinks = true },
@@ -973,21 +921,26 @@ fun MonetizaBannerCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Card(
-        onClick = onClick,
-        shape = RoundedCornerShape(18.dp),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
-        modifier = modifier.fillMaxWidth()
-    ) {
-        AsyncImage(
-            model = NwcConstants.MONETIZA_BANNER_URL,
-            contentDescription = "MonetizaLink",
-            modifier = Modifier
-                .fillMaxWidth()
-                .aspectRatio(336f / 280f),
-            contentScale = ContentScale.Crop
-        )
+    val painter = rememberAsyncImagePainter(model = NwcConstants.MONETIZA_BANNER_URL)
+    if (painter.state is AsyncImagePainter.State.Success) {
+        Box(modifier = modifier.padding(horizontal = 16.dp, vertical = 10.dp)) {
+            Card(
+                onClick = onClick,
+                shape = RoundedCornerShape(18.dp),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Image(
+                    painter = painter,
+                    contentDescription = "MonetizaLink",
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .aspectRatio(336f / 280f),
+                    contentScale = ContentScale.Crop
+                )
+            }
+        }
     }
 }
 
@@ -997,27 +950,35 @@ fun SiteFooter(
     onTelegramClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Surface(
-        modifier = modifier.fillMaxWidth(),
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-        shape = RoundedCornerShape(24.dp),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .background(MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.72f))
     ) {
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
         Column(
-            modifier = Modifier.padding(20.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 24.dp, vertical = 20.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Text(
                 text = "New Way Community",
                 style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurface
+                color = MaterialTheme.colorScheme.onSurface,
+                textAlign = TextAlign.Center
             )
             Text(
                 text = "Jogos Android, GoldSrc Engine, Source Engine e apps premium.",
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center
             )
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
                 FilledTonalButton(
                     onClick = onDiscordClick,
                     shape = CircleShape,
@@ -1047,11 +1008,11 @@ fun SiteFooter(
                     Text("Telegram", style = MaterialTheme.typography.labelMedium)
                 }
             }
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             Text(
                 text = "Projeto pessoal, sem fins comerciais e sem afiliação com os jogos ou empresas listados. Os links de download são hospedados por terceiros; o site apenas organiza e divulga.",
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.85f),
+                textAlign = TextAlign.Center
             )
         }
     }
