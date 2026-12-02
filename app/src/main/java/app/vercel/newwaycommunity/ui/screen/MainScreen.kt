@@ -1,10 +1,8 @@
 package app.vercel.newwaycommunity.ui.screen
 
 import android.app.Activity
-import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.media.MediaPlayer
 import android.net.Uri
 import android.os.Build
 import android.widget.Toast
@@ -48,24 +46,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.AdminPanelSettings
-import androidx.compose.material.icons.rounded.Apps
-import androidx.compose.material.icons.rounded.BrightnessAuto
-import androidx.compose.material.icons.rounded.Clear
-import androidx.compose.material.icons.rounded.DarkMode
-import androidx.compose.material.icons.rounded.Favorite
-import androidx.compose.material.icons.rounded.Language
-import androidx.compose.material.icons.rounded.LightMode
-import androidx.compose.material.icons.rounded.Menu
-import androidx.compose.material.icons.rounded.MusicNote
-import androidx.compose.material.icons.rounded.MusicOff
-import androidx.compose.material.icons.rounded.Refresh
-import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material.icons.rounded.Smartphone
-import androidx.compose.material.icons.rounded.SportsEsports
-import androidx.compose.material.icons.rounded.Terminal
-import androidx.compose.material.icons.rounded.WifiOff
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Badge
 import androidx.compose.material3.Button
@@ -94,7 +74,6 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
@@ -106,21 +85,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowCompat
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
 import app.vercel.newwaycommunity.R
 import app.vercel.newwaycommunity.model.Game
 import app.vercel.newwaycommunity.model.NwcConstants
@@ -136,9 +110,8 @@ import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun MainScreen(viewModel: MainViewModel, mediaPlayer: MediaPlayer) {
+fun MainScreen(viewModel: MainViewModel) {
     val context = LocalContext.current
-    val lifecycleOwner = LocalLifecycleOwner.current
     val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
     val scope = rememberCoroutineScope()
     val focusManager = LocalFocusManager.current
@@ -160,10 +133,6 @@ fun MainScreen(viewModel: MainViewModel, mediaPlayer: MediaPlayer) {
 
     val selectedThemeMode by viewModel.selectedThemeMode.collectAsState()
     val monetEnabled by viewModel.monetEnabled.collectAsState()
-
-    val sharedPreferences = remember { context.getSharedPreferences("nwc_settings", Context.MODE_PRIVATE) }
-    var isMusicPlaying by remember { mutableStateOf(sharedPreferences.getBoolean("music_enabled", false)) }
-    var starsEnabled by remember { mutableStateOf(sharedPreferences.getBoolean("stars_enabled", true)) }
 
     var showUpdateDialog by remember { mutableStateOf(false) }
     var serverVersionName by remember { mutableStateOf("") }
@@ -216,17 +185,6 @@ fun MainScreen(viewModel: MainViewModel, mediaPlayer: MediaPlayer) {
                 }
             } catch (_: Exception) {}
         }
-    }
-
-    DisposableEffect(lifecycleOwner, isMusicPlaying) {
-        val observer = LifecycleEventObserver { _, event ->
-            try {
-                if (event == Lifecycle.Event.ON_RESUME && isMusicPlaying && !mediaPlayer.isPlaying) mediaPlayer.start()
-                if (event == Lifecycle.Event.ON_PAUSE && mediaPlayer.isPlaying) mediaPlayer.pause()
-            } catch (_: Exception) {}
-        }
-        lifecycleOwner.lifecycle.addObserver(observer)
-        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
     BackHandler(enabled = drawerState.isOpen) { scope.launch { drawerState.close() } }
@@ -328,7 +286,7 @@ fun MainScreen(viewModel: MainViewModel, mediaPlayer: MediaPlayer) {
     }
 
     Box(modifier = Modifier.fillMaxSize()) {
-        if (isCalculatedDark && starsEnabled) {
+        if (isCalculatedDark) {
             StarsEffectComponent()
         }
 
@@ -383,10 +341,10 @@ fun MainScreen(viewModel: MainViewModel, mediaPlayer: MediaPlayer) {
                                 Spacer(modifier = Modifier.height(12.dp))
 
                                 val sectionIcons = mapOf(
-                                    "Jogos Android" to Icons.Rounded.Smartphone,
-                                    "GoldSrc Engine" to Icons.Rounded.Terminal,
-                                    "Source Engine" to Icons.Rounded.SportsEsports,
-                                    "Apps Premium" to Icons.Rounded.Apps
+                                    "Jogos Android" to R.drawable.ic_outline_mobile_24,
+                                    "GoldSrc Engine" to R.drawable.ic_baseline_xash_24,
+                                    "Source Engine" to R.drawable.ic_baseline_source_24,
+                                    "Apps Premium" to R.drawable.ic_outline_apps_24
                                 )
 
                                 NwcConstants.SECTIONS.forEach { section ->
@@ -396,8 +354,9 @@ fun MainScreen(viewModel: MainViewModel, mediaPlayer: MediaPlayer) {
                                         label = { Text(section, style = MaterialTheme.typography.labelLarge) },
                                         icon = {
                                             Icon(
-                                                imageVector = sectionIcons[section] ?: Icons.Rounded.Apps,
-                                                contentDescription = section
+                                                painter = painterResource(sectionIcons[section] ?: R.drawable.ic_outline_folder_24),
+                                                contentDescription = section,
+                                                modifier = Modifier.size(22.dp)
                                             )
                                         },
                                         badge = {
@@ -429,7 +388,7 @@ fun MainScreen(viewModel: MainViewModel, mediaPlayer: MediaPlayer) {
 
                                 NavigationDrawerItem(
                                     label = { Text("Favoritos", style = MaterialTheme.typography.labelLarge) },
-                                    icon = { Icon(Icons.Rounded.Favorite, contentDescription = "Favoritos") },
+                                    icon = { Icon(painterResource(R.drawable.ic_outline_favorite_24), contentDescription = "Favoritos") },
                                     badge = {
                                         if (favorites.isNotEmpty()) {
                                             Badge { Text(favorites.size.toString()) }
@@ -468,11 +427,11 @@ fun MainScreen(viewModel: MainViewModel, mediaPlayer: MediaPlayer) {
                                             horizontalArrangement = Arrangement.spacedBy(2.dp)
                                         ) {
                                             val modes = listOf(
-                                                Icons.Rounded.LightMode,
-                                                Icons.Rounded.BrightnessAuto,
-                                                Icons.Rounded.DarkMode
+                                                R.drawable.ic_outline_light_mode_24,
+                                                R.drawable.ic_outline_brightness_auto_24,
+                                                R.drawable.ic_outline_dark_mode_24
                                             )
-                                            modes.forEachIndexed { index, icon ->
+                                            modes.forEachIndexed { index, iconRes ->
                                                 val isSelected = selectedThemeMode == index
                                                 Surface(
                                                     shape = CircleShape,
@@ -483,7 +442,7 @@ fun MainScreen(viewModel: MainViewModel, mediaPlayer: MediaPlayer) {
                                                 ) {
                                                     Box(contentAlignment = Alignment.Center) {
                                                         Icon(
-                                                            imageVector = icon,
+                                                            painter = painterResource(iconRes),
                                                             contentDescription = null,
                                                             modifier = Modifier.size(18.dp),
                                                             tint = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
@@ -493,27 +452,6 @@ fun MainScreen(viewModel: MainViewModel, mediaPlayer: MediaPlayer) {
                                             }
                                         }
                                     }
-                                }
-
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .clickable {
-                                            starsEnabled = !starsEnabled
-                                            sharedPreferences.edit().putBoolean("stars_enabled", starsEnabled).apply()
-                                        }
-                                        .padding(horizontal = 24.dp, vertical = 6.dp),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Text("Efeito espacial", style = MaterialTheme.typography.labelLarge)
-                                    Switch(
-                                        checked = starsEnabled,
-                                        onCheckedChange = {
-                                            starsEnabled = it
-                                            sharedPreferences.edit().putBoolean("stars_enabled", it).apply()
-                                        }
-                                    )
                                 }
 
                                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
@@ -533,6 +471,67 @@ fun MainScreen(viewModel: MainViewModel, mediaPlayer: MediaPlayer) {
                                     }
                                 }
 
+                                Spacer(modifier = Modifier.height(8.dp))
+                                HorizontalDivider(modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp))
+
+                                NavigationDrawerItem(
+                                    label = { Text("Discord", style = MaterialTheme.typography.labelLarge) },
+                                    icon = {
+                                        Icon(
+                                            painterResource(R.drawable.ic_baseline_discord_24),
+                                            contentDescription = "Discord",
+                                            modifier = Modifier.size(22.dp)
+                                        )
+                                    },
+                                    selected = false,
+                                    onClick = {
+                                        scope.launch { drawerState.close() }
+                                        try {
+                                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(NwcConstants.DISCORD_INVITE_URL)))
+                                        } catch (_: Exception) {}
+                                    },
+                                    shape = CircleShape,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 12.dp, vertical = 2.dp)
+                                )
+                                NavigationDrawerItem(
+                                    label = { Text("Telegram", style = MaterialTheme.typography.labelLarge) },
+                                    icon = {
+                                        Icon(
+                                            painterResource(R.drawable.ic_baseline_telegram_24),
+                                            contentDescription = "Telegram",
+                                            modifier = Modifier.size(22.dp)
+                                        )
+                                    },
+                                    selected = false,
+                                    onClick = {
+                                        scope.launch { drawerState.close() }
+                                        try {
+                                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(NwcConstants.TELEGRAM_URL)))
+                                        } catch (_: Exception) {}
+                                    },
+                                    shape = CircleShape,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 12.dp, vertical = 2.dp)
+                                )
+                                NavigationDrawerItem(
+                                    label = { Text("Site Oficial", style = MaterialTheme.typography.labelLarge) },
+                                    icon = { Icon(painterResource(R.drawable.ic_outline_language_24), contentDescription = "Site Oficial") },
+                                    selected = false,
+                                    onClick = {
+                                        scope.launch { drawerState.close() }
+                                        try {
+                                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(NwcConstants.WEBSITE_BASE_URL)))
+                                        } catch (_: Exception) {}
+                                    },
+                                    shape = CircleShape,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 12.dp, vertical = 2.dp)
+                                )
+
                                 Spacer(modifier = Modifier.height(12.dp))
                                 FilledTonalButton(
                                     onClick = {
@@ -548,7 +547,7 @@ fun MainScreen(viewModel: MainViewModel, mediaPlayer: MediaPlayer) {
                                         .fillMaxWidth()
                                         .padding(horizontal = 20.dp)
                                 ) {
-                                    Icon(Icons.Rounded.AdminPanelSettings, contentDescription = null)
+                                    Icon(painterResource(R.drawable.ic_outline_admin_panel_settings_24), contentDescription = null)
                                     Spacer(modifier = Modifier.width(8.dp))
                                     Text(if (isAdminActive) "Abrir Painel Admin" else "Acesso Admin")
                                 }
@@ -580,41 +579,21 @@ fun MainScreen(viewModel: MainViewModel, mediaPlayer: MediaPlayer) {
                                 },
                                 navigationIcon = {
                                     IconButton(onClick = { scope.launch { drawerState.open() } }) {
-                                        Icon(Icons.Rounded.Menu, contentDescription = "Menu")
+                                        Icon(painterResource(R.drawable.ic_outline_menu_24), contentDescription = "Menu")
                                     }
                                 },
                                 actions = {
                                     IconButton(onClick = {
-                                        isMusicPlaying = !isMusicPlaying
-                                        sharedPreferences.edit().putBoolean("music_enabled", isMusicPlaying).apply()
-                                        try {
-                                            if (isMusicPlaying) mediaPlayer.start() else mediaPlayer.pause()
-                                        } catch (_: Exception) {}
+                                        if (showFavoritesOnly) {
+                                            viewModel.selectSection(currentSection)
+                                        } else {
+                                            viewModel.selectFavorites()
+                                        }
                                     }) {
                                         Icon(
-                                            imageVector = if (isMusicPlaying) Icons.Rounded.MusicNote else Icons.Rounded.MusicOff,
-                                            contentDescription = "Música"
-                                        )
-                                    }
-                                    IconButton(onClick = {
-                                        try {
-                                            context.startActivity(
-                                                Intent(Intent.ACTION_VIEW, Uri.parse(NwcConstants.WEBSITE_BASE_URL))
-                                            )
-                                        } catch (_: Exception) {}
-                                    }) {
-                                        Icon(Icons.Rounded.Language, contentDescription = "Site Oficial")
-                                    }
-                                    IconButton(onClick = {
-                                        try {
-                                            context.startActivity(
-                                                Intent(Intent.ACTION_VIEW, Uri.parse(NwcConstants.DISCORD_INVITE_URL))
-                                            )
-                                        } catch (_: Exception) {}
-                                    }) {
-                                        Icon(
-                                            painter = painterResource(R.drawable.discord_24px),
-                                            contentDescription = "Discord"
+                                            painter = painterResource(R.drawable.ic_outline_favorite_24),
+                                            contentDescription = "Favoritos",
+                                            tint = if (showFavoritesOnly) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface
                                         )
                                     }
                                     IconButton(onClick = {
@@ -625,7 +604,7 @@ fun MainScreen(viewModel: MainViewModel, mediaPlayer: MediaPlayer) {
                                         }
                                     }) {
                                         Icon(
-                                            imageVector = Icons.Rounded.AdminPanelSettings,
+                                            painter = painterResource(R.drawable.ic_outline_admin_panel_settings_24),
                                             contentDescription = "Admin",
                                             tint = if (isAdminActive) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
                                         )
@@ -651,11 +630,11 @@ fun MainScreen(viewModel: MainViewModel, mediaPlayer: MediaPlayer) {
                                 onValueChange = { viewModel.setSearchQuery(it) },
                                 enabled = isOnline && !isLoading,
                                 placeholder = { Text("Buscar jogos, gêneros, devs...") },
-                                leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
+                                leadingIcon = { Icon(painterResource(R.drawable.ic_outline_search_24), contentDescription = null) },
                                 trailingIcon = {
                                     if (searchQuery.isNotEmpty()) {
                                         IconButton(onClick = { viewModel.setSearchQuery("") }) {
-                                            Icon(Icons.Rounded.Clear, contentDescription = "Limpar")
+                                            Icon(painterResource(R.drawable.ic_outline_close_24), contentDescription = "Limpar")
                                         }
                                     }
                                 },
@@ -713,7 +692,7 @@ fun MainScreen(viewModel: MainViewModel, mediaPlayer: MediaPlayer) {
                                         horizontalAlignment = Alignment.CenterHorizontally
                                     ) {
                                         Icon(
-                                            imageVector = Icons.Rounded.WifiOff,
+                                            painter = painterResource(R.drawable.ic_outline_wifi_off_24),
                                             contentDescription = null,
                                             modifier = Modifier.size(64.dp),
                                             tint = MaterialTheme.colorScheme.error
@@ -763,7 +742,7 @@ fun MainScreen(viewModel: MainViewModel, mediaPlayer: MediaPlayer) {
                                             onClick = { viewModel.refreshCatalog() },
                                             shape = CircleShape
                                         ) {
-                                            Icon(Icons.Rounded.Refresh, contentDescription = null)
+                                            Icon(painterResource(R.drawable.ic_outline_refresh_24), contentDescription = null)
                                             Spacer(modifier = Modifier.width(6.dp))
                                             Text("Atualizar")
                                         }

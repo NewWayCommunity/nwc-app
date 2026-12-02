@@ -53,10 +53,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     )
     val favorites: StateFlow<Set<String>> = _favorites.asStateFlow()
 
-    private val _selectedThemeMode = MutableStateFlow(sharedPrefs.getInt("theme_mode", 2))
+    private val _selectedThemeMode = MutableStateFlow(sharedPrefs.getInt("theme_mode", 1))
     val selectedThemeMode: StateFlow<Int> = _selectedThemeMode.asStateFlow()
 
-    private val _monetEnabled = MutableStateFlow(sharedPrefs.getBoolean("monet_enabled", false))
+    private val _monetEnabled = MutableStateFlow(sharedPrefs.getBoolean("monet_enabled", true))
     val monetEnabled: StateFlow<Boolean> = _monetEnabled.asStateFlow()
 
     private val _isOnline = MutableStateFlow(true)

@@ -1,7 +1,6 @@
 package app.vercel.newwaycommunity
 
 import android.graphics.Color
-import android.media.MediaPlayer
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -17,23 +16,15 @@ import app.vercel.newwaycommunity.ui.theme.AppTheme
 import app.vercel.newwaycommunity.viewmodel.MainViewModel
 
 class MainActivity : ComponentActivity() {
-    
+
     private val viewModel: MainViewModel by viewModels()
-    private var mediaPlayer: MediaPlayer? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        
+
         WindowCompat.setDecorFitsSystemWindows(window, false)
-        
         window.statusBarColor = Color.TRANSPARENT
         window.navigationBarColor = Color.TRANSPARENT
-
-        if (mediaPlayer == null) {
-            mediaPlayer = MediaPlayer.create(this, R.raw.music).apply {
-                isLooping = true
-            }
-        }
 
         setContent {
             val themeMode by viewModel.selectedThemeMode.collectAsState()
@@ -43,24 +34,10 @@ class MainActivity : ComponentActivity() {
                 themeMode = themeMode,
                 dynamicColor = monetEnabled
             ) {
-                Surface(
-                    modifier = Modifier.fillMaxSize()
-                ) {
-                    MainScreen(
-                        viewModel = viewModel,
-                        mediaPlayer = mediaPlayer!!
-                    )
+                Surface(modifier = Modifier.fillMaxSize()) {
+                    MainScreen(viewModel = viewModel)
                 }
             }
         }
-    }
-
-    override fun onDestroy() {
-        super.onDestroy()
-        try {
-            mediaPlayer?.stop()
-            mediaPlayer?.release()
-            mediaPlayer = null
-        } catch (_: Exception) {}
     }
 }

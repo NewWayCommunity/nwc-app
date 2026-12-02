@@ -27,24 +27,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.automirrored.rounded.Logout
-import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.Archive
-import androidx.compose.material.icons.rounded.Campaign
-import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.Delete
-import androidx.compose.material.icons.rounded.Edit
-import androidx.compose.material.icons.rounded.Key
-import androidx.compose.material.icons.rounded.Link
-import androidx.compose.material.icons.rounded.Lock
-import androidx.compose.material.icons.rounded.PushPin
-import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material.icons.rounded.SportsEsports
-import androidx.compose.material.icons.rounded.Sync
-import androidx.compose.material.icons.rounded.Unarchive
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -78,8 +60,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -89,6 +73,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import coil.compose.AsyncImage
+import app.vercel.newwaycommunity.R
 import app.vercel.newwaycommunity.model.ArchivedLink
 import app.vercel.newwaycommunity.model.Game
 import app.vercel.newwaycommunity.model.GameLink
@@ -122,7 +107,7 @@ fun AdminAuthDialog(
         shape = RoundedCornerShape(28.dp),
         icon = {
             Icon(
-                imageVector = if (gateTicket == null) Icons.Rounded.Key else Icons.Rounded.Lock,
+                painter = painterResource(R.drawable.ic_outline_admin_panel_settings_24),
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.primary
             )
@@ -339,13 +324,16 @@ fun AdminPanelScreen(
                 },
                 navigationIcon = {
                     IconButton(onClick = onBackToCatalog) {
-                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Voltar")
+                        Icon(
+                            painter = painterResource(R.drawable.ic_outline_arrow_back_24),
+                            contentDescription = "Voltar"
+                        )
                     }
                 },
                 actions = {
                     IconButton(onClick = onLogout) {
                         Icon(
-                            Icons.AutoMirrored.Rounded.Logout,
+                            painterResource(R.drawable.ic_outline_logout_24),
                             contentDescription = "Sair do Admin",
                             tint = MaterialTheme.colorScheme.error
                         )
@@ -365,7 +353,7 @@ fun AdminPanelScreen(
                 shape = RoundedCornerShape(20.dp),
                 containerColor = MaterialTheme.colorScheme.primary,
                 contentColor = MaterialTheme.colorScheme.onPrimary,
-                icon = { Icon(Icons.Rounded.Add, contentDescription = null) },
+                icon = { Icon(painterResource(R.drawable.ic_outline_add_24), contentDescription = null) },
                 text = { Text("Novo jogo") }
             )
         }
@@ -406,7 +394,7 @@ fun AdminPanelScreen(
                         value = searchTerm,
                         onValueChange = { searchTerm = it },
                         placeholder = { Text("Buscar no painel...") },
-                        leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
+                        leadingIcon = { Icon(painterResource(R.drawable.ic_outline_search_24), contentDescription = null) },
                         singleLine = true,
                         shape = CircleShape,
                         modifier = Modifier.fillMaxWidth()
@@ -555,7 +543,7 @@ private fun AdminGameRow(
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             Icon(
-                                Icons.Rounded.SportsEsports,
+                                painterResource(R.drawable.ic_outline_videogame_asset_24),
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.size(20.dp)
@@ -568,7 +556,7 @@ private fun AdminGameRow(
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                         if (game.pinned) {
                             Icon(
-                                Icons.Rounded.PushPin,
+                                painterResource(R.drawable.ic_outline_keep_24),
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.primary,
                                 modifier = Modifier.size(14.dp)
@@ -609,28 +597,28 @@ private fun AdminGameRow(
                         contentColor = if (game.pinned) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 ) {
-                    Icon(Icons.Rounded.PushPin, contentDescription = "Fixar", modifier = Modifier.size(17.dp))
+                    Icon(painterResource(R.drawable.ic_outline_keep_24), contentDescription = "Fixar", modifier = Modifier.size(17.dp))
                 }
                 Spacer(modifier = Modifier.width(6.dp))
                 FilledTonalIconButton(
                     onClick = onResend,
                     modifier = Modifier.size(36.dp)
                 ) {
-                    Icon(Icons.Rounded.Campaign, contentDescription = "Reenviar", modifier = Modifier.size(17.dp))
+                    Icon(painterResource(R.drawable.ic_outline_campaign_24), contentDescription = "Reenviar", modifier = Modifier.size(17.dp))
                 }
                 Spacer(modifier = Modifier.width(6.dp))
                 FilledTonalIconButton(
                     onClick = onDirect,
                     modifier = Modifier.size(36.dp)
                 ) {
-                    Icon(Icons.Rounded.Link, contentDescription = "Link Direto", modifier = Modifier.size(17.dp))
+                    Icon(painterResource(R.drawable.ic_outline_link_24), contentDescription = "Link Direto", modifier = Modifier.size(17.dp))
                 }
                 Spacer(modifier = Modifier.width(6.dp))
                 FilledTonalIconButton(
                     onClick = onEdit,
                     modifier = Modifier.size(36.dp)
                 ) {
-                    Icon(Icons.Rounded.Edit, contentDescription = "Editar", modifier = Modifier.size(17.dp))
+                    Icon(painterResource(R.drawable.ic_outline_edit_24), contentDescription = "Editar", modifier = Modifier.size(17.dp))
                 }
                 Spacer(modifier = Modifier.width(6.dp))
                 FilledTonalIconButton(
@@ -641,7 +629,7 @@ private fun AdminGameRow(
                         contentColor = MaterialTheme.colorScheme.onErrorContainer
                     )
                 ) {
-                    Icon(Icons.Rounded.Delete, contentDescription = "Excluir", modifier = Modifier.size(17.dp))
+                    Icon(painterResource(R.drawable.ic_outline_delete_24), contentDescription = "Excluir", modifier = Modifier.size(17.dp))
                 }
             }
         }
@@ -724,7 +712,7 @@ fun AdminGameFormDialog(
                     },
                     navigationIcon = {
                         IconButton(enabled = !isSaving, onClick = onDismiss) {
-                            Icon(Icons.Rounded.Close, contentDescription = "Fechar")
+                            Icon(painterResource(R.drawable.ic_outline_close_24), contentDescription = "Fechar")
                         }
                     },
                     actions = {
@@ -781,7 +769,7 @@ fun AdminGameFormDialog(
                                 )
                                 Spacer(modifier = Modifier.width(6.dp))
                             } else {
-                                Icon(Icons.Rounded.Check, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Icon(painterResource(R.drawable.ic_outline_check_24), contentDescription = null, modifier = Modifier.size(18.dp))
                                 Spacer(modifier = Modifier.width(6.dp))
                             }
                             Text("Salvar")
@@ -976,7 +964,7 @@ fun AdminGameFormDialog(
                                 shape = CircleShape,
                                 contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
                             ) {
-                                Icon(Icons.Rounded.Sync, contentDescription = null, modifier = Modifier.size(16.dp))
+                                Icon(painterResource(R.drawable.ic_outline_refresh_24), contentDescription = null, modifier = Modifier.size(16.dp))
                                 Spacer(modifier = Modifier.width(6.dp))
                                 Text("Ler GitHub", style = MaterialTheme.typography.labelSmall)
                             }
@@ -1026,7 +1014,7 @@ fun AdminGameFormDialog(
                                                 },
                                                 modifier = Modifier.size(32.dp)
                                             ) {
-                                                Icon(Icons.Rounded.Archive, contentDescription = "Guardar link", modifier = Modifier.size(18.dp))
+                                                Icon(painterResource(R.drawable.ic_outline_archive_24), contentDescription = "Guardar link", modifier = Modifier.size(18.dp))
                                             }
                                         }
                                         if (i > 0 && i == visibleLinks - 1) {
@@ -1038,7 +1026,7 @@ fun AdminGameFormDialog(
                                                 },
                                                 modifier = Modifier.size(32.dp)
                                             ) {
-                                                Icon(Icons.Rounded.Delete, contentDescription = "Remover linha", modifier = Modifier.size(18.dp))
+                                                Icon(painterResource(R.drawable.ic_outline_delete_24), contentDescription = "Remover linha", modifier = Modifier.size(18.dp))
                                             }
                                         }
                                     }
@@ -1069,7 +1057,7 @@ fun AdminGameFormDialog(
                             shape = CircleShape,
                             modifier = Modifier.fillMaxWidth()
                         ) {
-                            Icon(Icons.Rounded.Add, contentDescription = null)
+                            Icon(painterResource(R.drawable.ic_outline_add_24), contentDescription = null)
                             Spacer(modifier = Modifier.width(6.dp))
                             Text("Adicionar outro link")
                         }
@@ -1108,7 +1096,7 @@ fun AdminGameFormDialog(
                                         linkUrls[rowIdx] = arch.url
                                         archivedLinks.removeAt(idx)
                                     }) {
-                                        Icon(Icons.Rounded.Unarchive, contentDescription = "Restaurar")
+                                        Icon(painterResource(R.drawable.ic_outline_archive_24), contentDescription = "Restaurar")
                                     }
                                 }
                             }

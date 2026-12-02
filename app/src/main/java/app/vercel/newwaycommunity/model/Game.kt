@@ -4,7 +4,8 @@ import androidx.compose.runtime.Immutable
 
 object NwcConstants {
     const val WEBSITE_BASE_URL = "https://newwaycommunity.vercel.app"
-    const val DISCORD_INVITE_URL = "https://discord.gg/W5DUnEUgtj"
+    const val DISCORD_INVITE_URL = "https://discord.gg/Y3yEZtpXdz"
+    const val TELEGRAM_URL = "https://t.me/NewWayCommunity"
     const val NEW_BADGE_DAYS = 2L
 
     val SECTIONS = listOf(

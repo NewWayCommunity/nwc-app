@@ -102,8 +102,8 @@ val ExpressiveShapes = Shapes(
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun AppTheme(
-    themeMode: Int = 2, // 0 = Light, 1 = System, 2 = Dark (matches cosmic website default)
-    dynamicColor: Boolean = false,
+    themeMode: Int = 1, // 0 = Light, 1 = System, 2 = Dark
+    dynamicColor: Boolean = true,
     content: @Composable () -> Unit
 ) {
     val darkTheme = when (themeMode) {

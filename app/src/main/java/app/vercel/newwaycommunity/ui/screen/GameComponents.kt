@@ -33,19 +33,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.AutoAwesome
-import androidx.compose.material.icons.rounded.Download
-import androidx.compose.material.icons.rounded.ExpandLess
-import androidx.compose.material.icons.rounded.ExpandMore
-import androidx.compose.material.icons.rounded.Favorite
-import androidx.compose.material.icons.rounded.FavoriteBorder
-import androidx.compose.material.icons.rounded.Memory
-import androidx.compose.material.icons.rounded.PushPin
-import androidx.compose.material.icons.rounded.SdStorage
-import androidx.compose.material.icons.rounded.Share
-import androidx.compose.material.icons.rounded.SportsEsports
-import androidx.compose.material.icons.rounded.Tag
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -78,11 +65,13 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
+import app.vercel.newwaycommunity.R
 import app.vercel.newwaycommunity.model.Game
 
 fun Modifier.shimmerModifier(): Modifier = composed {
@@ -225,7 +214,7 @@ fun GameCard(
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
-                            imageVector = Icons.Rounded.SportsEsports,
+                            painter = painterResource(R.drawable.ic_outline_videogame_asset_24),
                             contentDescription = null,
                             modifier = Modifier.size(44.dp),
                             tint = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.5f)
@@ -264,7 +253,7 @@ fun GameCard(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(4.dp)
                             ) {
-                                Icon(Icons.Rounded.PushPin, contentDescription = "Fixado", modifier = Modifier.size(12.dp))
+                                Icon(painterResource(R.drawable.ic_outline_keep_24), contentDescription = "Fixado", modifier = Modifier.size(12.dp))
                                 Text("FIXADO", style = MaterialTheme.typography.labelSmall)
                             }
                         }
@@ -280,7 +269,7 @@ fun GameCard(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(4.dp)
                             ) {
-                                Icon(Icons.Rounded.AutoAwesome, contentDescription = "Novo", modifier = Modifier.size(12.dp))
+                                Icon(painterResource(R.drawable.ic_outline_local_fire_department_24), contentDescription = "Novo", modifier = Modifier.size(12.dp))
                                 Text("NOVO", style = MaterialTheme.typography.labelSmall)
                             }
                         }
@@ -300,7 +289,7 @@ fun GameCard(
                     )
                 ) {
                     Icon(
-                        imageVector = if (isFavorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
+                        painter = painterResource(R.drawable.ic_outline_favorite_24),
                         contentDescription = "Favoritar",
                         modifier = Modifier.size(18.dp)
                     )
@@ -330,7 +319,7 @@ fun GameCard(
                         ) {
                             Box(contentAlignment = Alignment.Center) {
                                 Icon(
-                                    imageVector = Icons.Rounded.SportsEsports,
+                                    painter = painterResource(R.drawable.ic_outline_videogame_asset_24),
                                     contentDescription = null,
                                     tint = MaterialTheme.colorScheme.onPrimaryContainer,
                                     modifier = Modifier.size(22.dp)
@@ -419,7 +408,7 @@ fun GameCard(
                         modifier = Modifier.height(34.dp)
                     ) {
                         Icon(
-                            imageVector = Icons.Rounded.Download,
+                            painter = painterResource(R.drawable.ic_outline_download_24),
                             contentDescription = null,
                             modifier = Modifier.size(16.dp)
                         )
@@ -501,7 +490,7 @@ fun GameDetailSheet(
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
-                            imageVector = Icons.Rounded.SportsEsports,
+                            painter = painterResource(R.drawable.ic_outline_videogame_asset_24),
                             contentDescription = null,
                             modifier = Modifier.size(56.dp),
                             tint = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.5f)
@@ -522,7 +511,7 @@ fun GameDetailSheet(
                             contentColor = MaterialTheme.colorScheme.onSurface
                         )
                     ) {
-                        Icon(Icons.Rounded.Share, contentDescription = "Compartilhar")
+                        Icon(painterResource(R.drawable.ic_outline_share_24), contentDescription = "Compartilhar")
                     }
                     FilledIconButton(
                         onClick = onFavoriteClick,
@@ -532,7 +521,7 @@ fun GameDetailSheet(
                         )
                     ) {
                         Icon(
-                            imageVector = if (isFavorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
+                            painter = painterResource(R.drawable.ic_outline_favorite_24),
                             contentDescription = "Favoritar"
                         )
                     }
@@ -603,19 +592,19 @@ fun GameDetailSheet(
                 ) {
                     DetailStatBox(
                         modifier = Modifier.weight(1f),
-                        icon = Icons.Rounded.Tag,
+                        icon = { Icon(painterResource(R.drawable.ic_outline_update_24), contentDescription = null, modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.primary) },
                         value = if (game.version.isNotBlank()) "v${game.version}" else "v1.0",
                         label = "Versão"
                     )
                     DetailStatBox(
                         modifier = Modifier.weight(1f),
-                        icon = Icons.Rounded.SdStorage,
+                        icon = { Icon(painterResource(R.drawable.ic_outline_sd_card_24), contentDescription = null, modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.primary) },
                         value = game.fileSize.ifBlank { "—" },
                         label = "Tamanho"
                     )
                     DetailStatBox(
                         modifier = Modifier.weight(1f),
-                        icon = Icons.Rounded.Memory,
+                        icon = { Icon(painterResource(R.drawable.ic_outline_memory_24), contentDescription = null, modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.primary) },
                         value = game.formattedArchitectures(),
                         label = "Arquitetura"
                     )
@@ -669,7 +658,7 @@ fun GameDetailSheet(
                             .height(50.dp),
                         shape = CircleShape
                     ) {
-                        Icon(Icons.Rounded.Download, contentDescription = null)
+                        Icon(painterResource(R.drawable.ic_outline_download_24), contentDescription = null)
                         Spacer(modifier = Modifier.width(8.dp))
                         Text("Download Direto", style = MaterialTheme.typography.labelLarge)
                     }
@@ -686,7 +675,7 @@ fun GameDetailSheet(
                             .height(48.dp),
                         shape = CircleShape
                     ) {
-                        Icon(Icons.Rounded.ExpandMore, contentDescription = null)
+                        Icon(painterResource(R.drawable.ic_outline_keyboard_arrow_down_24), contentDescription = null)
                         Spacer(modifier = Modifier.width(8.dp))
                         Text("Mostrar mais links (${game.links.size})", style = MaterialTheme.typography.labelLarge)
                     }
@@ -703,7 +692,11 @@ fun GameDetailSheet(
                                     containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
                                 )
                             ) {
-                                Icon(Icons.Rounded.ExpandLess, contentDescription = null)
+                                Icon(
+                                    painter = painterResource(R.drawable.ic_outline_keyboard_arrow_down_24),
+                                    contentDescription = null,
+                                    modifier = Modifier.graphicsLayer { rotationZ = 180f }
+                                )
                                 Spacer(modifier = Modifier.width(6.dp))
                                 Text("Ocultar links")
                             }
@@ -723,7 +716,7 @@ fun GameDetailSheet(
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
                                 )
-                                Icon(Icons.Rounded.Download, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Icon(painterResource(R.drawable.ic_outline_download_24), contentDescription = null, modifier = Modifier.size(18.dp))
                             }
                         }
                     }
@@ -736,7 +729,7 @@ fun GameDetailSheet(
 @Composable
 private fun DetailStatBox(
     modifier: Modifier = Modifier,
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    icon: @Composable () -> Unit,
     value: String,
     label: String
 ) {
@@ -749,12 +742,7 @@ private fun DetailStatBox(
             modifier = Modifier.padding(horizontal = 10.dp, vertical = 12.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                modifier = Modifier.size(16.dp),
-                tint = MaterialTheme.colorScheme.primary
-            )
+            icon()
             Spacer(modifier = Modifier.height(4.dp))
             Text(
                 text = value,
