@@ -62,6 +62,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
@@ -73,9 +74,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
-import coil.compose.AsyncImagePainter
-import coil.compose.rememberAsyncImagePainter
-import androidx.compose.foundation.Image
 import app.vercel.newwaycommunity.R
 import app.vercel.newwaycommunity.model.Game
 import app.vercel.newwaycommunity.model.NwcConstants
@@ -921,9 +919,14 @@ fun MonetizaBannerCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val painter = rememberAsyncImagePainter(model = NwcConstants.MONETIZA_BANNER_URL)
-    if (painter.state is AsyncImagePainter.State.Success) {
-        Box(modifier = modifier.padding(horizontal = 16.dp, vertical = 10.dp)) {
+    var isLoaded by remember { mutableStateOf(false) }
+
+    Box(
+        modifier = modifier.then(
+            if (isLoaded) Modifier.padding(horizontal = 16.dp, vertical = 10.dp) else Modifier
+        )
+    ) {
+        if (isLoaded) {
             Card(
                 onClick = onClick,
                 shape = RoundedCornerShape(18.dp),
@@ -931,15 +934,28 @@ fun MonetizaBannerCard(
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Image(
-                    painter = painter,
+                AsyncImage(
+                    model = NwcConstants.MONETIZA_BANNER_URL,
                     contentDescription = "MonetizaLink",
+                    onSuccess = { isLoaded = true },
+                    onError = { isLoaded = false },
                     modifier = Modifier
                         .fillMaxWidth()
                         .aspectRatio(336f / 280f),
                     contentScale = ContentScale.Crop
                 )
             }
+        } else {
+            // Keep a 1dp invisible AsyncImage so Coil actually triggers the network fetch
+            AsyncImage(
+                model = NwcConstants.MONETIZA_BANNER_URL,
+                contentDescription = null,
+                onSuccess = { isLoaded = true },
+                onError = { isLoaded = false },
+                modifier = Modifier
+                    .size(1.dp)
+                    .alpha(0f)
+            )
         }
     }
 }

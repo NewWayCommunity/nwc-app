@@ -119,6 +119,22 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.util.Locale
 
+private fun openInExternalBrowser(context: android.content.Context, url: String) {
+    try {
+        val probeIntent = Intent(Intent.ACTION_VIEW, Uri.parse("https://example.com"))
+        val browsers = context.packageManager.queryIntentActivities(probeIntent, PackageManager.MATCH_DEFAULT_ONLY)
+            .mapNotNull { it.activityInfo?.packageName }
+            .filter { it != context.packageName }
+
+        val targetIntent = Intent(Intent.ACTION_VIEW, Uri.parse(url)).apply {
+            if (browsers.isNotEmpty()) {
+                setPackage(browsers.first())
+            }
+        }
+        context.startActivity(targetIntent)
+    } catch (_: Exception) {}
+}
+
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun MainScreen(viewModel: MainViewModel) {
@@ -524,13 +540,11 @@ fun MainScreen(viewModel: MainViewModel) {
                                         }
                                     )
 
-                                    // Visitar site button (styled like website's Instalar app button)
+                                    // Visitar site button (styled like website's Instalar app button, opens external browser)
                                     FilledTonalButton(
                                         onClick = {
                                             scope.launch { drawerState.close() }
-                                            try {
-                                                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(NwcConstants.WEBSITE_BASE_URL)))
-                                            } catch (_: Exception) {}
+                                            openInExternalBrowser(context, NwcConstants.WEBSITE_BASE_URL)
                                         },
                                         shape = CircleShape,
                                         modifier = Modifier
