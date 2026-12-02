@@ -2,6 +2,7 @@ package app.vercel.newwaycommunity.ui.screen
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -39,7 +40,7 @@ private data class SpacePlanet(
     var x: Float,
     var y: Float,
     val radius: Float,
-    val color: Color,
+    val paletteIndex: Int,
     val hasRing: Boolean,
     val ringTiltDegrees: Float,
     val driftX: Float,
@@ -47,9 +48,9 @@ private data class SpacePlanet(
     val opacity: Float
 )
 
-private val StarColor = Color(0xFFEAE3F7)
-private val PlanetShadowColor = Color(0xCC080412)
-private val PlanetPalette = listOf(
+private val DefaultStarColor = Color(0xFFEAE3F7)
+private val DefaultPlanetShadowColor = Color(0xCC080412)
+private val DefaultPlanetPalette = listOf(
     Color(0xFFB69CFF),
     Color(0xFF7C5CFF),
     Color(0xFFFF8FD1)
@@ -58,9 +59,27 @@ private val PlanetPalette = listOf(
 /**
  * Matches the New Way Community website spaceCanvas animation:
  * gently drifting & twinkling stars + floating shaded planets with tilted rings.
+ * Adapts star & planet colors to Material You dynamic colors when enabled.
  */
 @Composable
-fun StarsEffectComponent() {
+fun StarsEffectComponent(useDynamicColors: Boolean = false) {
+    val colorScheme = MaterialTheme.colorScheme
+    val starColor = if (useDynamicColors) colorScheme.onSurfaceVariant else DefaultStarColor
+    val planetShadowColor = if (useDynamicColors) {
+        colorScheme.surfaceContainerLowest.copy(alpha = 0.85f)
+    } else {
+        DefaultPlanetShadowColor
+    }
+    val planetPalette = if (useDynamicColors) {
+        listOf(
+            colorScheme.primary,
+            colorScheme.tertiary,
+            colorScheme.secondary
+        )
+    } else {
+        DefaultPlanetPalette
+    }
+
     val stars = remember { mutableListOf<SpaceStar>() }
     val planets = remember { mutableListOf<SpacePlanet>() }
     var frameTick by remember { mutableLongStateOf(0L) }
@@ -91,7 +110,6 @@ fun StarsEffectComponent() {
     }
 
     Canvas(modifier = Modifier.fillMaxSize()) {
-        // Read frameTick so Canvas invalidates each frame
         val unusedTick = frameTick
         if (size.width <= 0f || size.height <= 0f || unusedTick < 0L) return@Canvas
 
@@ -127,7 +145,7 @@ fun StarsEffectComponent() {
                         x = Random.nextFloat() * size.width,
                         y = Random.nextFloat() * size.height,
                         radius = r,
-                        color = PlanetPalette[index % PlanetPalette.size],
+                        paletteIndex = index,
                         hasRing = Random.nextFloat() > 0.4f,
                         ringTiltDegrees = Math.toDegrees(tiltRad.toDouble()).toFloat(),
                         driftX = (Random.nextFloat() - 0.5f) * 0.06f * density,
@@ -148,7 +166,7 @@ fun StarsEffectComponent() {
 
             val opacity = (s.baseOpacity * (0.5f + 0.5f * sin(s.phase))).coerceIn(0f, 1f)
             drawCircle(
-                color = StarColor.copy(alpha = opacity),
+                color = starColor.copy(alpha = opacity),
                 radius = s.radius,
                 center = Offset(s.x, s.y)
             )
@@ -162,6 +180,7 @@ fun StarsEffectComponent() {
             if (p.y < -margin) p.y = size.height + margin
             if (p.y > size.height + margin) p.y = -margin
 
+            val planetColor = planetPalette[p.paletteIndex % planetPalette.size]
             val center = Offset(p.x, p.y)
             val rx = p.radius * 1.9f
             val ry = p.radius * 0.55f
@@ -173,7 +192,7 @@ fun StarsEffectComponent() {
             if (p.hasRing) {
                 rotate(degrees = p.ringTiltDegrees, pivot = center) {
                     drawArc(
-                        color = p.color.copy(alpha = (p.opacity * 0.5f).coerceIn(0f, 1f)),
+                        color = planetColor.copy(alpha = (p.opacity * 0.5f).coerceIn(0f, 1f)),
                         startAngle = 189f,
                         sweepAngle = 162f,
                         useCenter = false,
@@ -186,7 +205,7 @@ fun StarsEffectComponent() {
 
             // Planet body
             drawCircle(
-                color = p.color.copy(alpha = p.opacity.coerceIn(0f, 1f)),
+                color = planetColor.copy(alpha = p.opacity.coerceIn(0f, 1f)),
                 radius = p.radius,
                 center = center
             )
@@ -197,7 +216,7 @@ fun StarsEffectComponent() {
             }
             clipPath(clipCircle) {
                 drawCircle(
-                    color = PlanetShadowColor.copy(alpha = (p.opacity * 0.4f).coerceIn(0f, 1f)),
+                    color = planetShadowColor.copy(alpha = (p.opacity * 0.4f).coerceIn(0f, 1f)),
                     radius = p.radius * 1.05f,
                     center = Offset(p.x + p.radius * 0.4f, p.y + p.radius * 0.35f)
                 )
@@ -207,7 +226,7 @@ fun StarsEffectComponent() {
             if (p.hasRing) {
                 rotate(degrees = p.ringTiltDegrees, pivot = center) {
                     drawArc(
-                        color = p.color.copy(alpha = (p.opacity * 0.9f).coerceIn(0f, 1f)),
+                        color = planetColor.copy(alpha = (p.opacity * 0.9f).coerceIn(0f, 1f)),
                         startAngle = 9f,
                         sweepAngle = 162f,
                         useCenter = false,

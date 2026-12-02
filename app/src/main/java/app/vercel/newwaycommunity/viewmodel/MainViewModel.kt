@@ -18,6 +18,12 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
+enum class CatalogViewMode {
+    HOME,
+    SECTION,
+    FAVORITES
+}
+
 class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     private val repository = NwcRepository()
@@ -36,11 +42,15 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val _portSuggestions = MutableStateFlow<List<String>>(emptyList())
     val portSuggestions: StateFlow<List<String>> = _portSuggestions.asStateFlow()
 
+    private val _viewMode = MutableStateFlow(CatalogViewMode.HOME)
+    val viewMode: StateFlow<CatalogViewMode> = _viewMode.asStateFlow()
+
     private val _currentSection = MutableStateFlow(NwcConstants.SECTIONS.first())
     val currentSection: StateFlow<String> = _currentSection.asStateFlow()
 
-    private val _showFavoritesOnly = MutableStateFlow(false)
-    val showFavoritesOnly: StateFlow<Boolean> = _showFavoritesOnly.asStateFlow()
+    val showFavoritesOnly: StateFlow<Boolean> = _viewMode.combine(_currentSection) { mode, _ ->
+        mode == CatalogViewMode.FAVORITES
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
 
     private val _searchQuery = MutableStateFlow("")
     val searchQuery: StateFlow<String> = _searchQuery.asStateFlow()
@@ -80,13 +90,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     val sectionGames: StateFlow<List<Game>> = combine(
         _allGames,
         _currentSection,
-        _showFavoritesOnly,
+        _viewMode,
         _favorites
-    ) { all, section, favOnly, favIds ->
-        if (favOnly) {
-            all.filter { it.id in favIds }
-        } else {
-            all.filter { it.category.equals(section, ignoreCase = true) }
+    ) { all, section, mode, favIds ->
+        when (mode) {
+            CatalogViewMode.FAVORITES -> all.filter { it.id in favIds }
+            CatalogViewMode.SECTION -> all.filter { it.category.equals(section, ignoreCase = true) }
+            CatalogViewMode.HOME -> all
         }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
@@ -102,10 +112,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         sectionGames,
         _searchQuery,
         _selectedGenre,
-        _showFavoritesOnly
-    ) { all, secList, query, genre, favOnly ->
-        val base = if (query.isNotBlank() && !favOnly) {
-            // Global search when typing, or scoped to genre if selected
+        _viewMode
+    ) { all, secList, query, genre, mode ->
+        val base = if (query.isNotBlank() && mode != CatalogViewMode.FAVORITES) {
             all
         } else {
             secList
@@ -205,15 +214,40 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         stopLiveListeners()
     }
 
+    fun selectHome() {
+        _viewMode.value = CatalogViewMode.HOME
+        _selectedGenre.value = "Todas"
+        _searchQuery.value = ""
+    }
+
     fun selectSection(section: String) {
-        _showFavoritesOnly.value = false
+        _viewMode.value = CatalogViewMode.SECTION
         _currentSection.value = section
         _selectedGenre.value = "Todas"
     }
 
     fun selectFavorites() {
-        _showFavoritesOnly.value = true
+        if (_viewMode.value == CatalogViewMode.FAVORITES) {
+            _viewMode.value = CatalogViewMode.HOME
+        } else {
+            _viewMode.value = CatalogViewMode.FAVORITES
+        }
         _selectedGenre.value = "Todas"
+    }
+
+    fun trySecretAdminSearch(query: String, onGateUnlocked: () -> Unit) {
+        val raw = query.trim()
+        if (raw.length < 6 || raw.length > 200) return
+        val hasMatch = _allGames.value.any { it.name.contains(raw, ignoreCase = true) }
+        if (hasMatch) return
+        viewModelScope.launch {
+            val res = repository.requestAdminGate(raw)
+            res.onSuccess { ticket ->
+                _gateTicket.value = ticket
+                _searchQuery.value = ""
+                onGateUnlocked()
+            }
+        }
     }
 
     fun setSearchQuery(query: String) {

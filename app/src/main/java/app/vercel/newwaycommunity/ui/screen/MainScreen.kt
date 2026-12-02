@@ -33,16 +33,21 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -63,15 +68,11 @@ import androidx.compose.material3.ModalDrawerSheet
 import androidx.compose.material3.ModalNavigationDrawer
 import androidx.compose.material3.NavigationDrawerItem
 import androidx.compose.material3.NavigationDrawerItemDefaults
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -85,6 +86,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
@@ -99,6 +101,7 @@ import app.vercel.newwaycommunity.R
 import app.vercel.newwaycommunity.model.Game
 import app.vercel.newwaycommunity.model.NwcConstants
 import app.vercel.newwaycommunity.util.UpdateUtil
+import app.vercel.newwaycommunity.viewmodel.CatalogViewMode
 import app.vercel.newwaycommunity.viewmodel.MainViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -118,8 +121,8 @@ fun MainScreen(viewModel: MainViewModel) {
 
     val allGames by viewModel.allGames.collectAsState()
     val games by viewModel.filteredGames.collectAsState()
+    val viewMode by viewModel.viewMode.collectAsState()
     val currentSection by viewModel.currentSection.collectAsState()
-    val showFavoritesOnly by viewModel.showFavoritesOnly.collectAsState()
     val searchQuery by viewModel.searchQuery.collectAsState()
     val selectedGenre by viewModel.selectedGenre.collectAsState()
     val sectionGenres by viewModel.sectionGenres.collectAsState()
@@ -129,7 +132,7 @@ fun MainScreen(viewModel: MainViewModel) {
     val isAdminActive by viewModel.isAdminActive.collectAsState()
 
     val gridState = rememberLazyGridState()
-    var visibleItemsCount by remember { mutableStateOf(10) }
+    var visibleItemsCount by remember { mutableStateOf(16) }
 
     val selectedThemeMode by viewModel.selectedThemeMode.collectAsState()
     val monetEnabled by viewModel.monetEnabled.collectAsState()
@@ -189,9 +192,16 @@ fun MainScreen(viewModel: MainViewModel) {
 
     BackHandler(enabled = drawerState.isOpen) { scope.launch { drawerState.close() } }
     BackHandler(enabled = showAdminPanel) { showAdminPanel = false }
+    BackHandler(enabled = !drawerState.isOpen && !showAdminPanel && (viewMode != CatalogViewMode.HOME || searchQuery.isNotBlank())) {
+        if (searchQuery.isNotBlank()) {
+            viewModel.setSearchQuery("")
+        } else {
+            viewModel.selectHome()
+        }
+    }
 
-    LaunchedEffect(currentSection, showFavoritesOnly, searchQuery, selectedGenre) {
-        visibleItemsCount = 10
+    LaunchedEffect(viewMode, currentSection, searchQuery, selectedGenre) {
+        visibleItemsCount = 16
         if (games.isNotEmpty()) {
             gridState.scrollToItem(0)
         }
@@ -285,9 +295,20 @@ fun MainScreen(viewModel: MainViewModel) {
         )
     }
 
+    val sectionIcons = remember {
+        mapOf(
+            "Jogos Android" to R.drawable.ic_outline_mobile_24,
+            "GoldSrc Engine" to R.drawable.ic_baseline_xash_24,
+            "Source Engine" to R.drawable.ic_baseline_source_24,
+            "Apps Premium" to R.drawable.ic_outline_apps_24
+        )
+    }
+
     Box(modifier = Modifier.fillMaxSize()) {
         if (isCalculatedDark) {
-            StarsEffectComponent()
+            StarsEffectComponent(
+                useDynamicColors = monetEnabled && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+            )
         }
 
         AnimatedContent(
@@ -340,16 +361,28 @@ fun MainScreen(viewModel: MainViewModel) {
                                 }
                                 Spacer(modifier = Modifier.height(12.dp))
 
-                                val sectionIcons = mapOf(
-                                    "Jogos Android" to R.drawable.ic_outline_mobile_24,
-                                    "GoldSrc Engine" to R.drawable.ic_baseline_xash_24,
-                                    "Source Engine" to R.drawable.ic_baseline_source_24,
-                                    "Apps Premium" to R.drawable.ic_outline_apps_24
+                                NavigationDrawerItem(
+                                    label = { Text("Início", style = MaterialTheme.typography.labelLarge) },
+                                    icon = { Icon(painterResource(R.drawable.ic_outline_home_24), contentDescription = "Início") },
+                                    selected = viewMode == CatalogViewMode.HOME && searchQuery.isBlank(),
+                                    onClick = {
+                                        viewModel.selectHome()
+                                        scope.launch { drawerState.close() }
+                                    },
+                                    shape = CircleShape,
+                                    colors = NavigationDrawerItemDefaults.colors(
+                                        selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                                        selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                                        selectedTextColor = MaterialTheme.colorScheme.onPrimaryContainer
+                                    ),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 12.dp, vertical = 2.dp)
                                 )
 
                                 NwcConstants.SECTIONS.forEach { section ->
                                     val count = allGames.count { it.category.equals(section, ignoreCase = true) }
-                                    val isSelected = !showFavoritesOnly && currentSection == section
+                                    val isSelected = viewMode == CatalogViewMode.SECTION && currentSection == section && searchQuery.isBlank()
                                     NavigationDrawerItem(
                                         label = { Text(section, style = MaterialTheme.typography.labelLarge) },
                                         icon = {
@@ -394,7 +427,7 @@ fun MainScreen(viewModel: MainViewModel) {
                                             Badge { Text(favorites.size.toString()) }
                                         }
                                     },
-                                    selected = showFavoritesOnly,
+                                    selected = viewMode == CatalogViewMode.FAVORITES,
                                     onClick = {
                                         viewModel.selectFavorites()
                                         scope.launch { drawerState.close() }
@@ -408,7 +441,6 @@ fun MainScreen(viewModel: MainViewModel) {
                                 Spacer(modifier = Modifier.height(12.dp))
                                 HorizontalDivider(modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp))
 
-                                // Expressive Theme Pill Selector
                                 Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
@@ -558,63 +590,163 @@ fun MainScreen(viewModel: MainViewModel) {
                     Scaffold(
                         containerColor = Color.Transparent,
                         topBar = {
-                            TopAppBar(
-                                windowInsets = WindowInsets.safeDrawing.only(
-                                    WindowInsetsSides.Horizontal + WindowInsetsSides.Top
-                                ),
-                                title = {
-                                    Column {
-                                        Text(
-                                            text = if (showFavoritesOnly) "Favoritos" else currentSection,
-                                            style = MaterialTheme.typography.titleLarge
-                                        )
-                                        if (!isLoading) {
-                                            Text(
-                                                text = "${games.size} itens",
-                                                style = MaterialTheme.typography.labelSmall,
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            // Website-style Title Bar: Menu + Search Bar + Favorites, plus Section Pills below (NO website logo, NO auth logo)
+                            Surface(
+                                color = MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.85f),
+                                tonalElevation = 2.dp
+                            ) {
+                                Column(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .statusBarsPadding()
+                                        .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
+                                        .padding(bottom = 8.dp)
+                                ) {
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(horizontal = 8.dp, vertical = 6.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                    ) {
+                                        IconButton(onClick = { scope.launch { drawerState.open() } }) {
+                                            Icon(painterResource(R.drawable.ic_outline_menu_24), contentDescription = "Menu")
+                                        }
+
+                                        // Compact Search Bar inside Title Bar
+                                        Surface(
+                                            modifier = Modifier
+                                                .weight(1f)
+                                                .height(44.dp),
+                                            shape = CircleShape,
+                                            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                                        ) {
+                                            Row(
+                                                modifier = Modifier
+                                                    .fillMaxSize()
+                                                    .padding(horizontal = 14.dp),
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                            ) {
+                                                Icon(
+                                                    painter = painterResource(R.drawable.ic_outline_search_24),
+                                                    contentDescription = null,
+                                                    modifier = Modifier.size(20.dp),
+                                                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                                )
+                                                Box(
+                                                    modifier = Modifier.weight(1f),
+                                                    contentAlignment = Alignment.CenterStart
+                                                ) {
+                                                    if (searchQuery.isEmpty()) {
+                                                        Text(
+                                                            text = "Buscar jogos, gêneros...",
+                                                            style = MaterialTheme.typography.bodyMedium,
+                                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                        )
+                                                    }
+                                                    BasicTextField(
+                                                        value = searchQuery,
+                                                        onValueChange = { viewModel.setSearchQuery(it) },
+                                                        enabled = isOnline && !isLoading,
+                                                        singleLine = true,
+                                                        textStyle = MaterialTheme.typography.bodyMedium.copy(
+                                                            color = MaterialTheme.colorScheme.onSurface
+                                                        ),
+                                                        cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                                                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                                                        keyboardActions = KeyboardActions(
+                                                            onSearch = {
+                                                                focusManager.clearFocus()
+                                                                viewModel.trySecretAdminSearch(searchQuery) {
+                                                                    showAdminAuthDialog = true
+                                                                }
+                                                            }
+                                                        ),
+                                                        modifier = Modifier.fillMaxWidth()
+                                                    )
+                                                }
+                                                if (searchQuery.isNotEmpty()) {
+                                                    IconButton(
+                                                        onClick = { viewModel.setSearchQuery("") },
+                                                        modifier = Modifier.size(28.dp)
+                                                    ) {
+                                                        Icon(
+                                                            painter = painterResource(R.drawable.ic_outline_close_24),
+                                                            contentDescription = "Limpar",
+                                                            modifier = Modifier.size(18.dp)
+                                                        )
+                                                    }
+                                                }
+                                            }
+                                        }
+
+                                        IconButton(onClick = { viewModel.selectFavorites() }) {
+                                            Icon(
+                                                painter = painterResource(R.drawable.ic_outline_favorite_24),
+                                                contentDescription = "Favoritos",
+                                                tint = if (viewMode == CatalogViewMode.FAVORITES) {
+                                                    MaterialTheme.colorScheme.error
+                                                } else {
+                                                    MaterialTheme.colorScheme.onSurface
+                                                }
                                             )
                                         }
                                     }
-                                },
-                                navigationIcon = {
-                                    IconButton(onClick = { scope.launch { drawerState.open() } }) {
-                                        Icon(painterResource(R.drawable.ic_outline_menu_24), contentDescription = "Menu")
-                                    }
-                                },
-                                actions = {
-                                    IconButton(onClick = {
-                                        if (showFavoritesOnly) {
-                                            viewModel.selectSection(currentSection)
-                                        } else {
-                                            viewModel.selectFavorites()
-                                        }
-                                    }) {
-                                        Icon(
-                                            painter = painterResource(R.drawable.ic_outline_favorite_24),
-                                            contentDescription = "Favoritos",
-                                            tint = if (showFavoritesOnly) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface
+
+                                    // Section Pills inside Title Bar (Início + Jogos Android, GoldSrc Engine, Source Engine, Apps Premium)
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .horizontalScroll(rememberScrollState())
+                                            .padding(horizontal = 12.dp),
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
+                                        val isHomeSelected = viewMode == CatalogViewMode.HOME && searchQuery.isBlank()
+                                        FilterChip(
+                                            selected = isHomeSelected,
+                                            onClick = { viewModel.selectHome() },
+                                            label = { Text("Início", style = MaterialTheme.typography.labelMedium) },
+                                            leadingIcon = {
+                                                Icon(
+                                                    painter = painterResource(R.drawable.ic_outline_home_24),
+                                                    contentDescription = null,
+                                                    modifier = Modifier.size(16.dp)
+                                                )
+                                            },
+                                            shape = CircleShape,
+                                            colors = FilterChipDefaults.filterChipColors(
+                                                selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                                                selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                                                selectedLeadingIconColor = MaterialTheme.colorScheme.onPrimaryContainer
+                                            )
                                         )
-                                    }
-                                    IconButton(onClick = {
-                                        if (isAdminActive) {
-                                            showAdminPanel = true
-                                        } else {
-                                            showAdminAuthDialog = true
+
+                                        NwcConstants.SECTIONS.forEach { section ->
+                                            val selected = viewMode == CatalogViewMode.SECTION && currentSection == section && searchQuery.isBlank()
+                                            FilterChip(
+                                                selected = selected,
+                                                onClick = { viewModel.selectSection(section) },
+                                                label = { Text(section, style = MaterialTheme.typography.labelMedium) },
+                                                leadingIcon = {
+                                                    Icon(
+                                                        painter = painterResource(sectionIcons[section] ?: R.drawable.ic_outline_folder_24),
+                                                        contentDescription = null,
+                                                        modifier = Modifier.size(16.dp)
+                                                    )
+                                                },
+                                                shape = CircleShape,
+                                                colors = FilterChipDefaults.filterChipColors(
+                                                    selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                                                    selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                                                    selectedLeadingIconColor = MaterialTheme.colorScheme.onPrimaryContainer
+                                                )
+                                            )
                                         }
-                                    }) {
-                                        Icon(
-                                            painter = painterResource(R.drawable.ic_outline_admin_panel_settings_24),
-                                            contentDescription = "Admin",
-                                            tint = if (isAdminActive) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
-                                        )
                                     }
-                                },
-                                colors = TopAppBarDefaults.topAppBarColors(
-                                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.8f),
-                                    titleContentColor = MaterialTheme.colorScheme.onSurface
-                                )
-                            )
+                                }
+                            }
                         }
                     ) { scaffoldPadding ->
                         Column(
@@ -624,138 +756,235 @@ fun MainScreen(viewModel: MainViewModel) {
                                 .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
                                 .pointerInput(Unit) { detectTapGestures(onTap = { focusManager.clearFocus() }) }
                         ) {
-                            // Search Bar (Expressive Pill)
-                            OutlinedTextField(
-                                value = searchQuery,
-                                onValueChange = { viewModel.setSearchQuery(it) },
-                                enabled = isOnline && !isLoading,
-                                placeholder = { Text("Buscar jogos, gêneros, devs...") },
-                                leadingIcon = { Icon(painterResource(R.drawable.ic_outline_search_24), contentDescription = null) },
-                                trailingIcon = {
-                                    if (searchQuery.isNotEmpty()) {
-                                        IconButton(onClick = { viewModel.setSearchQuery("") }) {
-                                            Icon(painterResource(R.drawable.ic_outline_close_24), contentDescription = "Limpar")
-                                        }
-                                    }
-                                },
-                                singleLine = true,
-                                shape = CircleShape,
-                                colors = OutlinedTextFieldDefaults.colors(
-                                    focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.75f),
-                                    unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.75f),
-                                    focusedBorderColor = MaterialTheme.colorScheme.primary,
-                                    unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant
-                                ),
-                                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                                keyboardActions = KeyboardActions(onSearch = { focusManager.clearFocus() }),
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 16.dp, vertical = 10.dp)
-                            )
-
-                            // Expressive Genre Chips
-                            if (sectionGenres.size > 1 && searchQuery.isBlank()) {
-                                Row(
+                            if (!isOnline) {
+                                Column(
                                     modifier = Modifier
-                                        .fillMaxWidth()
-                                        .horizontalScroll(rememberScrollState())
-                                        .padding(horizontal = 16.dp, vertical = 4.dp),
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                        .fillMaxSize()
+                                        .padding(24.dp),
+                                    verticalArrangement = Arrangement.Center,
+                                    horizontalAlignment = Alignment.CenterHorizontally
                                 ) {
-                                    sectionGenres.forEach { genre ->
-                                        val selected = selectedGenre == genre
-                                        FilterChip(
-                                            selected = selected,
-                                            onClick = { viewModel.setSelectedGenre(genre) },
-                                            label = { Text(genre, style = MaterialTheme.typography.labelMedium) },
-                                            shape = CircleShape,
-                                            colors = FilterChipDefaults.filterChipColors(
-                                                selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                                                selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer
-                                            ),
-                                            border = BorderStroke(
-                                                1.dp,
-                                                if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant
-                                            )
-                                        )
+                                    Icon(
+                                        painter = painterResource(R.drawable.ic_outline_wifi_off_24),
+                                        contentDescription = null,
+                                        modifier = Modifier.size(64.dp),
+                                        tint = MaterialTheme.colorScheme.error
+                                    )
+                                    Spacer(modifier = Modifier.height(16.dp))
+                                    Text(
+                                        text = "Sem conexão",
+                                        style = MaterialTheme.typography.headlineSmall,
+                                        color = MaterialTheme.colorScheme.onBackground
+                                    )
+                                    Spacer(modifier = Modifier.height(8.dp))
+                                    Text(
+                                        text = "Verifique sua internet para carregar o catálogo.",
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        textAlign = TextAlign.Center
+                                    )
+                                }
+                            } else if (isLoading) {
+                                Column(modifier = Modifier.fillMaxSize()) {
+                                    ExpressiveLoadingBanner()
+                                    LazyVerticalGrid(
+                                        columns = GridCells.Adaptive(155.dp),
+                                        modifier = Modifier.fillMaxSize(),
+                                        contentPadding = PaddingValues(16.dp),
+                                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                    ) {
+                                        items(6) { ShimmerGameCardItem() }
                                     }
                                 }
-                            }
-
-                            Box(modifier = Modifier.fillMaxSize()) {
-                                if (!isOnline) {
-                                    Column(
-                                        modifier = Modifier
-                                            .fillMaxSize()
-                                            .padding(24.dp),
-                                        verticalArrangement = Arrangement.Center,
-                                        horizontalAlignment = Alignment.CenterHorizontally
-                                    ) {
-                                        Icon(
-                                            painter = painterResource(R.drawable.ic_outline_wifi_off_24),
-                                            contentDescription = null,
-                                            modifier = Modifier.size(64.dp),
-                                            tint = MaterialTheme.colorScheme.error
-                                        )
-                                        Spacer(modifier = Modifier.height(16.dp))
-                                        Text(
-                                            text = "Sem conexão",
-                                            style = MaterialTheme.typography.headlineSmall,
-                                            color = MaterialTheme.colorScheme.onBackground
-                                        )
-                                        Spacer(modifier = Modifier.height(8.dp))
-                                        Text(
-                                            text = "Verifique sua internet para carregar o catálogo.",
-                                            style = MaterialTheme.typography.bodyMedium,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                            textAlign = TextAlign.Center
-                                        )
+                            } else if (viewMode == CatalogViewMode.HOME && searchQuery.isBlank()) {
+                                // HOME SCREEN (matching website: Hero + Categories + Recent Releases Carousel)
+                                val featured = remember(allGames) {
+                                    allGames.firstOrNull { it.pinned && it.bannerUrl.isNotBlank() }
+                                        ?: allGames.firstOrNull { it.pinned }
+                                        ?: allGames.firstOrNull { it.bannerUrl.isNotBlank() }
+                                        ?: allGames.firstOrNull()
+                                }
+                                val weekAgo = remember { System.currentTimeMillis() - 7L * 24L * 60L * 60L * 1000L }
+                                val recentPair = remember(allGames) {
+                                    val byNew = allGames.sortedByDescending { it.createdAtMillis }
+                                    val lastWeek = byNew.filter { it.createdAtMillis >= weekAgo }
+                                    if (lastWeek.isNotEmpty()) {
+                                        lastWeek.take(12) to "Publicados nos últimos 7 dias"
+                                    } else {
+                                        byNew.take(12) to "Últimos jogos publicados"
                                     }
-                                } else if (isLoading) {
-                                    Column(modifier = Modifier.fillMaxSize()) {
-                                        ExpressiveLoadingBanner()
-                                        LazyVerticalGrid(
-                                            columns = GridCells.Adaptive(320.dp),
-                                            modifier = Modifier.fillMaxSize(),
-                                            contentPadding = PaddingValues(16.dp),
-                                            verticalArrangement = Arrangement.spacedBy(16.dp),
-                                            horizontalArrangement = Arrangement.spacedBy(16.dp)
+                                }
+
+                                if (allGames.isEmpty()) {
+                                    Box(
+                                        modifier = Modifier.fillMaxSize().padding(32.dp),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Column(
+                                            horizontalAlignment = Alignment.CenterHorizontally,
+                                            verticalArrangement = Arrangement.spacedBy(12.dp)
                                         ) {
-                                            items(6) { ShimmerGameCardItem() }
+                                            Text(
+                                                text = "Nenhum jogo publicado ainda.",
+                                                style = MaterialTheme.typography.bodyLarge,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                textAlign = TextAlign.Center
+                                            )
+                                            FilledTonalButton(
+                                                onClick = { viewModel.refreshCatalog() },
+                                                shape = CircleShape
+                                            ) {
+                                                Icon(painterResource(R.drawable.ic_outline_refresh_24), contentDescription = null)
+                                                Spacer(modifier = Modifier.width(6.dp))
+                                                Text("Atualizar")
+                                            }
                                         }
                                     }
-                                } else if (games.isEmpty()) {
-                                    Column(
-                                        modifier = Modifier
-                                            .align(Alignment.Center)
-                                            .padding(32.dp),
-                                        horizontalAlignment = Alignment.CenterHorizontally,
-                                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                                } else {
+                                    LazyColumn(
+                                        modifier = Modifier.fillMaxSize(),
+                                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
+                                        verticalArrangement = Arrangement.spacedBy(18.dp)
                                     ) {
-                                        Text(
-                                            text = if (showFavoritesOnly) "Você ainda não favoritou nenhum jogo." else "Nenhum item encontrado.",
-                                            style = MaterialTheme.typography.bodyLarge,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                            textAlign = TextAlign.Center
-                                        )
-                                        FilledTonalButton(
-                                            onClick = { viewModel.refreshCatalog() },
-                                            shape = CircleShape
+                                        if (featured != null) {
+                                            item {
+                                                HomeHeroCard(
+                                                    game = featured,
+                                                    onClick = { selectedGameDetail = featured }
+                                                )
+                                            }
+                                        }
+
+                                        item {
+                                            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                                NwcConstants.SECTIONS.forEach { sec ->
+                                                    val secList = allGames.filter { it.category.equals(sec, ignoreCase = true) }
+                                                    val genreNames = secList.mapNotNull { it.genre.trim().takeIf { g -> g.isNotEmpty() } }.distinct()
+                                                    val sub = if (genreNames.isNotEmpty()) {
+                                                        genreNames.take(4).joinToString(", ") + if (genreNames.size > 4) "…" else ""
+                                                    } else {
+                                                        "Explorar $sec"
+                                                    }
+                                                    HomeCategoryRow(
+                                                        title = sec,
+                                                        subtitle = sub,
+                                                        count = secList.size,
+                                                        iconRes = sectionIcons[sec] ?: R.drawable.ic_outline_folder_24,
+                                                        onClick = { viewModel.selectSection(sec) }
+                                                    )
+                                                }
+                                            }
+                                        }
+
+                                        item {
+                                            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                                Row(
+                                                    verticalAlignment = Alignment.CenterVertically,
+                                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                                ) {
+                                                    Icon(
+                                                        painter = painterResource(R.drawable.ic_outline_schedule_24),
+                                                        contentDescription = null,
+                                                        tint = MaterialTheme.colorScheme.primary,
+                                                        modifier = Modifier.size(20.dp)
+                                                    )
+                                                    Column {
+                                                        Text(
+                                                            text = "Lançamentos recentes",
+                                                            style = MaterialTheme.typography.titleMedium,
+                                                            color = MaterialTheme.colorScheme.onSurface
+                                                        )
+                                                        Text(
+                                                            text = recentPair.second,
+                                                            style = MaterialTheme.typography.bodySmall,
+                                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                        )
+                                                    }
+                                                }
+
+                                                LazyRow(
+                                                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                                    contentPadding = PaddingValues(end = 8.dp)
+                                                ) {
+                                                    items(recentPair.first, key = { it.id }) { game ->
+                                                        GameCard(
+                                                            game = game,
+                                                            isFavorite = game.id in favorites,
+                                                            onCardClick = { selectedGameDetail = game },
+                                                            onFavoriteClick = { viewModel.toggleFavorite(game.id) },
+                                                            modifier = Modifier.width(166.dp)
+                                                        )
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            } else {
+                                // SECTION / FAVORITES / SEARCH RESULTS (Square Card Grid)
+                                if (viewMode == CatalogViewMode.SECTION && sectionGenres.size > 1 && searchQuery.isBlank()) {
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .horizontalScroll(rememberScrollState())
+                                            .padding(horizontal = 16.dp, vertical = 8.dp),
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
+                                        sectionGenres.forEach { genre ->
+                                            val selected = selectedGenre == genre
+                                            FilterChip(
+                                                selected = selected,
+                                                onClick = { viewModel.setSelectedGenre(genre) },
+                                                label = { Text(genre, style = MaterialTheme.typography.labelMedium) },
+                                                shape = CircleShape,
+                                                colors = FilterChipDefaults.filterChipColors(
+                                                    selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
+                                                    selectedLabelColor = MaterialTheme.colorScheme.onSecondaryContainer
+                                                )
+                                            )
+                                        }
+                                    }
+                                }
+
+                                if (games.isEmpty()) {
+                                    Box(
+                                        modifier = Modifier.fillMaxSize().padding(32.dp),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Column(
+                                            horizontalAlignment = Alignment.CenterHorizontally,
+                                            verticalArrangement = Arrangement.spacedBy(12.dp)
                                         ) {
-                                            Icon(painterResource(R.drawable.ic_outline_refresh_24), contentDescription = null)
-                                            Spacer(modifier = Modifier.width(6.dp))
-                                            Text("Atualizar")
+                                            Text(
+                                                text = if (viewMode == CatalogViewMode.FAVORITES) {
+                                                    "Você ainda não favoritou nenhum jogo."
+                                                } else {
+                                                    "Nenhum item encontrado."
+                                                },
+                                                style = MaterialTheme.typography.bodyLarge,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                textAlign = TextAlign.Center
+                                            )
+                                            FilledTonalButton(
+                                                onClick = { viewModel.refreshCatalog() },
+                                                shape = CircleShape
+                                            ) {
+                                                Icon(painterResource(R.drawable.ic_outline_refresh_24), contentDescription = null)
+                                                Spacer(modifier = Modifier.width(6.dp))
+                                                Text("Atualizar")
+                                            }
                                         }
                                     }
                                 } else {
                                     val limitedGames = games.take(visibleItemsCount)
                                     LazyVerticalGrid(
                                         state = gridState,
-                                        columns = GridCells.Adaptive(320.dp),
+                                        columns = GridCells.Adaptive(155.dp),
                                         modifier = Modifier.fillMaxSize(),
                                         contentPadding = PaddingValues(16.dp),
-                                        verticalArrangement = Arrangement.spacedBy(16.dp),
-                                        horizontalArrangement = Arrangement.spacedBy(16.dp)
+                                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                                        horizontalArrangement = Arrangement.spacedBy(12.dp)
                                     ) {
                                         items(limitedGames, key = { it.id }) { game ->
                                             GameCard(
@@ -774,7 +1003,7 @@ fun MainScreen(viewModel: MainViewModel) {
                                                     contentAlignment = Alignment.Center
                                                 ) {
                                                     FilledTonalButton(
-                                                        onClick = { visibleItemsCount += 10 },
+                                                        onClick = { visibleItemsCount += 16 },
                                                         shape = CircleShape
                                                     ) {
                                                         Text("Mostrar Mais (${games.size - visibleItemsCount} restantes)")
