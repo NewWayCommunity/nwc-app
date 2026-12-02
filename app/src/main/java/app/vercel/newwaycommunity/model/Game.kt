@@ -6,7 +6,10 @@ object NwcConstants {
     const val WEBSITE_BASE_URL = "https://newwaycommunity.vercel.app"
     const val DISCORD_INVITE_URL = "https://discord.gg/Y3yEZtpXdz"
     const val TELEGRAM_URL = "https://t.me/NewWayCommunity"
+    const val MONETIZA_URL = "https://monetiza.link/ref/107939243575193274106"
+    const val MONETIZA_BANNER_URL = "https://i.ibb.co/rdB3YRV/monetizalink336x280.png"
     const val NEW_BADGE_DAYS = 2L
+    const val LINK_UPDATE_BADGE_DAYS = 3L
 
     val SECTIONS = listOf(
         "Jogos Android",
@@ -65,6 +68,12 @@ data class Game(
         if (createdAtMillis <= 0L) return false
         val diffDays = (nowMillis - createdAtMillis) / (1000L * 60L * 60L * 24L)
         return diffDays in 0..NwcConstants.NEW_BADGE_DAYS
+    }
+
+    fun isRecentlyLinkUpdated(nowMillis: Long = System.currentTimeMillis()): Boolean {
+        if (linksUpdatedAtMillis <= 0L) return false
+        val diffDays = (nowMillis - linksUpdatedAtMillis) / (1000L * 60L * 60L * 24L)
+        return diffDays in 0..NwcConstants.LINK_UPDATE_BADGE_DAYS
     }
 
     fun formattedArchitectures(): String {

@@ -55,7 +55,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val _searchQuery = MutableStateFlow("")
     val searchQuery: StateFlow<String> = _searchQuery.asStateFlow()
 
-    private val _selectedGenre = MutableStateFlow("Todas")
+    private val _selectedGenre = MutableStateFlow("Todos")
     val selectedGenre: StateFlow<String> = _selectedGenre.asStateFlow()
 
     private val _favorites = MutableStateFlow(
@@ -104,8 +104,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         val genres = list.mapNotNull { it.genre.trim().takeIf { g -> g.isNotEmpty() } }
             .distinct()
             .sorted()
-        listOf("Todas") + genres
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), listOf("Todas"))
+        listOf("Todos") + genres
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), listOf("Todos"))
 
     val filteredGames: StateFlow<List<Game>> = combine(
         _allGames,
@@ -120,18 +120,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             secList
         }
         var filtered = base
-        if (genre != "Todas" && query.isBlank()) {
+        if (genre != "Todos" && query.isBlank()) {
             filtered = filtered.filter { it.genre.equals(genre, ignoreCase = true) }
         }
         if (query.isNotBlank()) {
             val q = query.trim()
-            filtered = filtered.filter {
-                it.name.contains(q, ignoreCase = true) ||
-                    it.genre.contains(q, ignoreCase = true) ||
-                    it.description.contains(q, ignoreCase = true) ||
-                    it.devBy.contains(q, ignoreCase = true) ||
-                    it.portBy.contains(q, ignoreCase = true)
-            }
+            filtered = filtered.filter { it.name.contains(q, ignoreCase = true) }
         }
         filtered
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
@@ -216,14 +210,14 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun selectHome() {
         _viewMode.value = CatalogViewMode.HOME
-        _selectedGenre.value = "Todas"
+        _selectedGenre.value = "Todos"
         _searchQuery.value = ""
     }
 
     fun selectSection(section: String) {
         _viewMode.value = CatalogViewMode.SECTION
         _currentSection.value = section
-        _selectedGenre.value = "Todas"
+        _selectedGenre.value = "Todos"
     }
 
     fun selectFavorites() {
@@ -232,7 +226,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         } else {
             _viewMode.value = CatalogViewMode.FAVORITES
         }
-        _selectedGenre.value = "Todas"
+        _selectedGenre.value = "Todos"
     }
 
     fun trySecretAdminSearch(query: String, onGateUnlocked: () -> Unit) {
