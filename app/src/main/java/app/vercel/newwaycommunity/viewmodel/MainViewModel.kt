@@ -87,6 +87,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val _adminError = MutableStateFlow<String?>(null)
     val adminError: StateFlow<String?> = _adminError.asStateFlow()
 
+    private val _pendingDeepLinkId = MutableStateFlow<String?>(null)
+    val pendingDeepLinkId: StateFlow<String?> = _pendingDeepLinkId.asStateFlow()
+
     val sectionGames: StateFlow<List<Game>> = combine(
         _allGames,
         _currentSection,
@@ -152,12 +155,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun refreshCatalog() {
+    fun refreshCatalog(force: Boolean = false) {
         if (!_isOnline.value) {
             _isLoading.value = false
             return
         }
-        if (_isAdminActive.value && liveRegistrations.isNotEmpty()) {
+        if (!force && _isAdminActive.value && liveRegistrations.isNotEmpty()) {
             _isLoading.value = false
             return
         }
@@ -206,6 +209,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     override fun onCleared() {
         super.onCleared()
         stopLiveListeners()
+    }
+
+    fun setPendingDeepLinkId(id: String?) {
+        _pendingDeepLinkId.value = id
     }
 
     fun selectHome() {

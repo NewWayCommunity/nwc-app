@@ -138,6 +138,7 @@ fun MainScreen(viewModel: MainViewModel) {
     val isOnline by viewModel.isOnline.collectAsState()
     val isLoading by viewModel.isLoading.collectAsState()
     val isAdminActive by viewModel.isAdminActive.collectAsState()
+    val pendingDeepLinkId by viewModel.pendingDeepLinkId.collectAsState()
 
     val gridState = rememberLazyGridState()
     var visibleItemsCount by remember { mutableStateOf(16) }
@@ -213,6 +214,18 @@ fun MainScreen(viewModel: MainViewModel) {
         visibleItemsCount = 16
         if (games.isNotEmpty()) {
             gridState.scrollToItem(0)
+        }
+    }
+
+    LaunchedEffect(allGames, pendingDeepLinkId) {
+        val targetId = pendingDeepLinkId
+        if (!targetId.isNullOrBlank() && allGames.isNotEmpty()) {
+            val found = allGames.firstOrNull { it.id == targetId }
+            if (found != null) {
+                viewModel.selectSection(found.category)
+                selectedGameDetail = found
+            }
+            viewModel.setPendingDeepLinkId(null)
         }
     }
 
@@ -792,14 +805,21 @@ fun MainScreen(viewModel: MainViewModel) {
                         }
                     ) { scaffoldPadding ->
                         val pullToRefreshState = rememberPullToRefreshState()
+                        var isUserRefreshing by remember { mutableStateOf(false) }
+                        LaunchedEffect(isLoading) {
+                            if (!isLoading) isUserRefreshing = false
+                        }
                         PullToRefreshBox(
-                            isRefreshing = isLoading && isOnline,
-                            onRefresh = { viewModel.refreshCatalog() },
+                            isRefreshing = isUserRefreshing,
+                            onRefresh = {
+                                isUserRefreshing = true
+                                viewModel.refreshCatalog(force = true)
+                            },
                             state = pullToRefreshState,
                             indicator = {
                                 PullToRefreshDefaults.LoadingIndicator(
                                     state = pullToRefreshState,
-                                    isRefreshing = isLoading && isOnline,
+                                    isRefreshing = isUserRefreshing,
                                     modifier = Modifier.align(Alignment.TopCenter)
                                 )
                             },
@@ -810,49 +830,53 @@ fun MainScreen(viewModel: MainViewModel) {
                                 .pointerInput(Unit) { detectTapGestures(onTap = { focusManager.clearFocus() }) }
                         ) {
                             if (!isOnline) {
-                                Column(modifier = Modifier.fillMaxSize()) {
-                                    Column(
-                                        modifier = Modifier
-                                            .weight(1f)
-                                            .fillMaxWidth()
-                                            .padding(24.dp),
-                                        verticalArrangement = Arrangement.Center,
-                                        horizontalAlignment = Alignment.CenterHorizontally
-                                    ) {
-                                        Icon(
-                                            painter = painterResource(R.drawable.ic_outline_wifi_off_24),
-                                            contentDescription = null,
-                                            modifier = Modifier.size(64.dp),
-                                            tint = MaterialTheme.colorScheme.error
-                                        )
-                                        Spacer(modifier = Modifier.height(16.dp))
-                                        Text(
-                                            text = "Sem conexão",
-                                            style = MaterialTheme.typography.headlineSmall,
-                                            color = MaterialTheme.colorScheme.onBackground
-                                        )
-                                        Spacer(modifier = Modifier.height(8.dp))
-                                        Text(
-                                            text = "Verifique sua internet para carregar o catálogo.",
-                                            style = MaterialTheme.typography.bodyMedium,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                            textAlign = TextAlign.Center
-                                        )
-                                    }
-                                    SiteFooter(
-                                        onDiscordClick = {
-                                            try {
-                                                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(NwcConstants.DISCORD_INVITE_URL)))
-                                            } catch (_: Exception) {}
-                                        },
-                                        onTelegramClick = {
-                                            try {
-                                                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(NwcConstants.TELEGRAM_URL)))
-                                            } catch (_: Exception) {}
+                                LazyColumn(modifier = Modifier.fillMaxSize()) {
+                                    item {
+                                        Column(modifier = Modifier.fillParentMaxSize()) {
+                                            Column(
+                                                modifier = Modifier
+                                                    .weight(1f)
+                                                    .fillMaxWidth()
+                                                    .padding(24.dp),
+                                                verticalArrangement = Arrangement.Center,
+                                                horizontalAlignment = Alignment.CenterHorizontally
+                                            ) {
+                                                Icon(
+                                                    painter = painterResource(R.drawable.ic_outline_wifi_off_24),
+                                                    contentDescription = null,
+                                                    modifier = Modifier.size(64.dp),
+                                                    tint = MaterialTheme.colorScheme.error
+                                                )
+                                                Spacer(modifier = Modifier.height(16.dp))
+                                                Text(
+                                                    text = "Sem conexão",
+                                                    style = MaterialTheme.typography.headlineSmall,
+                                                    color = MaterialTheme.colorScheme.onBackground
+                                                )
+                                                Spacer(modifier = Modifier.height(8.dp))
+                                                Text(
+                                                    text = "Verifique sua internet para carregar o catálogo.",
+                                                    style = MaterialTheme.typography.bodyMedium,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                    textAlign = TextAlign.Center
+                                                )
+                                            }
+                                            SiteFooter(
+                                                onDiscordClick = {
+                                                    try {
+                                                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(NwcConstants.DISCORD_INVITE_URL)))
+                                                    } catch (_: Exception) {}
+                                                },
+                                                onTelegramClick = {
+                                                    try {
+                                                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(NwcConstants.TELEGRAM_URL)))
+                                                    } catch (_: Exception) {}
+                                                }
+                                            )
                                         }
-                                    )
+                                    }
                                 }
-                            } else if (isLoading) {
+                            } else if (isLoading && !isUserRefreshing) {
                                 Column(modifier = Modifier.fillMaxSize()) {
                                     ExpressiveLoadingBanner()
                                     LazyVerticalGrid(
@@ -885,43 +909,47 @@ fun MainScreen(viewModel: MainViewModel) {
                                 }
 
                                 if (allGames.isEmpty()) {
-                                    Column(modifier = Modifier.fillMaxSize()) {
-                                        Box(
-                                            modifier = Modifier.weight(1f).fillMaxWidth().padding(32.dp),
-                                            contentAlignment = Alignment.Center
-                                        ) {
-                                            Column(
-                                                horizontalAlignment = Alignment.CenterHorizontally,
-                                                verticalArrangement = Arrangement.spacedBy(12.dp)
-                                            ) {
-                                                Text(
-                                                    text = "Nenhum jogo publicado ainda.",
-                                                    style = MaterialTheme.typography.bodyLarge,
-                                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                    textAlign = TextAlign.Center
-                                                )
-                                                FilledTonalButton(
-                                                    onClick = { viewModel.refreshCatalog() },
-                                                    shape = CircleShape
+                                    LazyColumn(modifier = Modifier.fillMaxSize()) {
+                                        item {
+                                            Column(modifier = Modifier.fillParentMaxSize()) {
+                                                Box(
+                                                    modifier = Modifier.weight(1f).fillMaxWidth().padding(32.dp),
+                                                    contentAlignment = Alignment.Center
                                                 ) {
-                                                    Icon(painterResource(R.drawable.ic_outline_refresh_24), contentDescription = null)
-                                                    Spacer(modifier = Modifier.width(6.dp))
-                                                    Text("Atualizar")
+                                                    Column(
+                                                        horizontalAlignment = Alignment.CenterHorizontally,
+                                                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                                                    ) {
+                                                        Text(
+                                                            text = "Nenhum jogo publicado ainda.",
+                                                            style = MaterialTheme.typography.bodyLarge,
+                                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                            textAlign = TextAlign.Center
+                                                        )
+                                                        FilledTonalButton(
+                                                            onClick = { viewModel.refreshCatalog(force = true) },
+                                                            shape = CircleShape
+                                                        ) {
+                                                            Icon(painterResource(R.drawable.ic_outline_refresh_24), contentDescription = null)
+                                                            Spacer(modifier = Modifier.width(6.dp))
+                                                            Text("Atualizar")
+                                                        }
+                                                    }
                                                 }
+                                                SiteFooter(
+                                                    onDiscordClick = {
+                                                        try {
+                                                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(NwcConstants.DISCORD_INVITE_URL)))
+                                                        } catch (_: Exception) {}
+                                                    },
+                                                    onTelegramClick = {
+                                                        try {
+                                                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(NwcConstants.TELEGRAM_URL)))
+                                                        } catch (_: Exception) {}
+                                                    }
+                                                )
                                             }
                                         }
-                                        SiteFooter(
-                                            onDiscordClick = {
-                                                try {
-                                                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(NwcConstants.DISCORD_INVITE_URL)))
-                                                } catch (_: Exception) {}
-                                            },
-                                            onTelegramClick = {
-                                                try {
-                                                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(NwcConstants.TELEGRAM_URL)))
-                                                } catch (_: Exception) {}
-                                            }
-                                        )
                                     }
                                 } else {
                                     LazyColumn(
@@ -1053,47 +1081,51 @@ fun MainScreen(viewModel: MainViewModel) {
                                     }
 
                                 if (games.isEmpty()) {
-                                    Column(modifier = Modifier.fillMaxSize()) {
-                                        Box(
-                                            modifier = Modifier.weight(1f).fillMaxWidth().padding(32.dp),
-                                            contentAlignment = Alignment.Center
-                                        ) {
-                                            Column(
-                                                horizontalAlignment = Alignment.CenterHorizontally,
-                                                verticalArrangement = Arrangement.spacedBy(12.dp)
-                                            ) {
-                                                Text(
-                                                    text = if (viewMode == CatalogViewMode.FAVORITES) {
-                                                        "Você ainda não favoritou nenhum jogo."
-                                                    } else {
-                                                        "Nenhum item encontrado."
-                                                    },
-                                                    style = MaterialTheme.typography.bodyLarge,
-                                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                    textAlign = TextAlign.Center
-                                                )
-                                                FilledTonalButton(
-                                                    onClick = { viewModel.refreshCatalog() },
-                                                    shape = CircleShape
+                                    LazyColumn(modifier = Modifier.fillMaxSize()) {
+                                        item {
+                                            Column(modifier = Modifier.fillParentMaxSize()) {
+                                                Box(
+                                                    modifier = Modifier.weight(1f).fillMaxWidth().padding(32.dp),
+                                                    contentAlignment = Alignment.Center
                                                 ) {
-                                                    Icon(painterResource(R.drawable.ic_outline_refresh_24), contentDescription = null)
-                                                    Spacer(modifier = Modifier.width(6.dp))
-                                                    Text("Atualizar")
+                                                    Column(
+                                                        horizontalAlignment = Alignment.CenterHorizontally,
+                                                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                                                    ) {
+                                                        Text(
+                                                            text = if (viewMode == CatalogViewMode.FAVORITES) {
+                                                                "Você ainda não favoritou nenhum jogo."
+                                                            } else {
+                                                                "Nenhum item encontrado."
+                                                            },
+                                                            style = MaterialTheme.typography.bodyLarge,
+                                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                            textAlign = TextAlign.Center
+                                                        )
+                                                        FilledTonalButton(
+                                                            onClick = { viewModel.refreshCatalog(force = true) },
+                                                            shape = CircleShape
+                                                        ) {
+                                                            Icon(painterResource(R.drawable.ic_outline_refresh_24), contentDescription = null)
+                                                            Spacer(modifier = Modifier.width(6.dp))
+                                                            Text("Atualizar")
+                                                        }
+                                                    }
                                                 }
+                                                SiteFooter(
+                                                    onDiscordClick = {
+                                                        try {
+                                                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(NwcConstants.DISCORD_INVITE_URL)))
+                                                        } catch (_: Exception) {}
+                                                    },
+                                                    onTelegramClick = {
+                                                        try {
+                                                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(NwcConstants.TELEGRAM_URL)))
+                                                        } catch (_: Exception) {}
+                                                    }
+                                                )
                                             }
                                         }
-                                        SiteFooter(
-                                            onDiscordClick = {
-                                                try {
-                                                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(NwcConstants.DISCORD_INVITE_URL)))
-                                                } catch (_: Exception) {}
-                                            },
-                                            onTelegramClick = {
-                                                try {
-                                                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(NwcConstants.TELEGRAM_URL)))
-                                                } catch (_: Exception) {}
-                                            }
-                                        )
                                     }
                                 } else if (viewMode == CatalogViewMode.SECTION && selectedGenre == "Todos" && searchQuery.isBlank()) {
                                     // Website-style line-by-line carousels per genre

@@ -531,33 +531,26 @@ class NwcRepository {
     }
 
     private fun buildDiscordEmbed(game: Game, directOnly: Boolean): JSONObject {
-        val fields = JSONArray()
-        if (game.genre.isNotBlank()) fields.put(JSONObject().put("name", "Gênero").put("value", game.genre).put("inline", true))
-        if (game.version.isNotBlank()) fields.put(JSONObject().put("name", "Versão").put("value", "v${game.version}").put("inline", true))
-        if (game.fileSize.isNotBlank()) fields.put(JSONObject().put("name", "Tamanho").put("value", game.fileSize).put("inline", true))
-        if (game.architectures.isNotEmpty()) fields.put(JSONObject().put("name", "Arquitetura").put("value", game.formattedArchitectures()).put("inline", true))
-        if (game.devBy.isNotBlank()) fields.put(JSONObject().put("name", "Dev by").put("value", game.devBy).put("inline", true))
-        if (game.portBy.isNotBlank()) fields.put(JSONObject().put("name", "Port by").put("value", game.portBy).put("inline", true))
-
-        if (directOnly) {
-            fields.put(JSONObject().put("name", "Download Direto").put("value", "[Baixar agora](${game.directUrl})").put("inline", false))
-        } else if (game.links.isNotEmpty()) {
-            val linksStr = game.links.mapIndexed { idx, link ->
-                val label = link.name.ifBlank { "Link ${idx + 1}" }
-                "• [$label](${link.url})"
-            }.joinToString("\n")
-            fields.put(JSONObject().put("name", "Downloads").put("value", linksStr).put("inline", false))
+        val fields = JSONArray().apply {
+            put(JSONObject().put("name", "Gênero").put("value", game.genre.ifBlank { "—" }).put("inline", true))
+            put(JSONObject().put("name", "Versão").put("value", game.version.ifBlank { "—" }).put("inline", true))
+            put(JSONObject().put("name", "Tamanho").put("value", game.fileSize.ifBlank { "—" }).put("inline", true))
+            put(JSONObject().put("name", "Arquitetura").put("value", game.formattedArchitectures()).put("inline", true))
         }
+        val isoTimestamp = java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", java.util.Locale.US).apply {
+            timeZone = java.util.TimeZone.getTimeZone("UTC")
+        }.format(java.util.Date())
 
         return JSONObject().apply {
-            put("title", game.name)
-            put("url", game.shareUrl())
-            if (game.description.isNotBlank()) put("description", game.description.take(1000))
-            put("color", 0x8F5CF5)
-            put("fields", fields)
+            put("title", game.name.ifBlank { "Novo jogo" })
+            put("url", if (directOnly) game.directUrl else game.shareUrl())
+            put("description", game.description.take(300))
+            put("color", if (directOnly) 0xFF7FB8 else 0xB69CFF)
             if (game.iconUrl.isNotBlank()) put("thumbnail", JSONObject().put("url", game.iconUrl))
             if (game.bannerUrl.isNotBlank()) put("image", JSONObject().put("url", game.bannerUrl))
-            put("footer", JSONObject().put("text", "New Way Community • ${game.category}"))
+            put("fields", fields)
+            put("footer", JSONObject().put("text", if (directOnly) "New Way Community • Link Direto" else "New Way Community"))
+            put("timestamp", isoTimestamp)
         }
     }
 
@@ -565,7 +558,8 @@ class NwcRepository {
         runCatching {
             val snap = db.collection("config").document("telegram").get().await()
             val botToken = snap.getString("botToken")?.takeIf { it.isNotBlank() } ?: return@withContext "not_configured"
-            val chatId = snap.get("chatId")?.toString()?.takeIf { it.isNotBlank() } ?: return@withContext "not_configured"
+            val chatId = "-1004440097559"
+            val imageUrl = game.bannerUrl.ifBlank { game.iconUrl }
             val threadId = when (game.category) {
                 "Jogos Android" -> 77
                 "GoldSrc Engine" -> 78
@@ -574,29 +568,49 @@ class NwcRepository {
                 else -> null
             }
 
+            val gameUrl = game.shareUrl()
             val caption = buildString {
-                append("<b>${escapeHtml(game.name)}</b>\n")
+                append("<a href=\"$gameUrl\"><b>${escapeHtml(game.name)}</b></a>\n\n")
                 if (game.category.isNotBlank()) append("<b>Seção:</b> ${escapeHtml(game.category)}\n")
                 if (game.genre.isNotBlank()) append("<b>Gênero:</b> ${escapeHtml(game.genre)}\n")
-                if (game.version.isNotBlank()) append("<b>Versão:</b> v${escapeHtml(game.version)}\n")
+                if (game.devBy.isNotBlank()) append("<b>Dev by:</b> ${escapeHtml(game.devBy)}\n")
+                if (game.portBy.isNotBlank()) append("<b>Port by:</b> ${escapeHtml(game.portBy)}\n")
+                if (game.version.isNotBlank()) append("<b>Versão:</b> ${escapeHtml(game.version)}\n")
                 if (game.fileSize.isNotBlank()) append("<b>Tamanho:</b> ${escapeHtml(game.fileSize)}\n")
-                if (game.description.isNotBlank()) append("\n${escapeHtml(game.description.take(500))}\n")
-                append("\n<a href=\"${game.shareUrl()}\">Abrir no New Way Community</a>")
+                val archs = game.formattedArchitectures()
+                if (archs != "—") append("<b>Arquitetura:</b> ${escapeHtml(archs)}\n")
+                if (game.description.isNotBlank()) {
+                    val cleanDesc = escapeHtml(game.description.trim())
+                    val snippet = cleanDesc.take(300)
+                    append("\n$snippet")
+                    if (cleanDesc.length > 300) append("...")
+                }
             }
+
+            val replyMarkup = if (game.links.isNotEmpty()) {
+                val keyboard = JSONArray()
+                game.links.forEachIndexed { index, link ->
+                    val btnLabel = link.name.ifBlank { if (index == 0) "Baixar APK" else "Link ${index + 1}" }
+                    val btn = JSONObject().put("text", btnLabel).put("url", link.url)
+                    keyboard.put(JSONArray().put(btn))
+                }
+                JSONObject().put("inline_keyboard", keyboard)
+            } else null
 
             val payload = JSONObject().apply {
                 put("chat_id", chatId)
                 if (threadId != null) put("message_thread_id", threadId)
                 put("parse_mode", "HTML")
-                if (game.bannerUrl.isNotBlank()) {
-                    put("photo", game.bannerUrl)
+                if (replyMarkup != null) put("reply_markup", replyMarkup)
+                if (imageUrl.isNotBlank()) {
+                    put("photo", imageUrl)
                     put("caption", caption)
                 } else {
                     put("text", caption)
                 }
             }
 
-            val endpoint = if (game.bannerUrl.isNotBlank()) "sendPhoto" else "sendMessage"
+            val endpoint = if (imageUrl.isNotBlank()) "sendPhoto" else "sendMessage"
             val (code, _) = httpRequest(
                 urlString = "https://api.telegram.org/bot$botToken/$endpoint",
                 method = "POST",

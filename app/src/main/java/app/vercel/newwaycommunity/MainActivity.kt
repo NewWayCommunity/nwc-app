@@ -1,6 +1,8 @@
 package app.vercel.newwaycommunity
 
+import android.content.Intent
 import android.graphics.Color
+import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -26,6 +28,8 @@ class MainActivity : ComponentActivity() {
         window.statusBarColor = Color.TRANSPARENT
         window.navigationBarColor = Color.TRANSPARENT
 
+        handleDeepLink(intent)
+
         setContent {
             val themeMode by viewModel.selectedThemeMode.collectAsState()
             val monetEnabled by viewModel.monetEnabled.collectAsState()
@@ -39,5 +43,28 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleDeepLink(intent)
+    }
+
+    private fun handleDeepLink(intent: Intent?) {
+        val id = extractGameIdFromUri(intent?.data)
+        if (!id.isNullOrBlank()) {
+            viewModel.setPendingDeepLinkId(id)
+        }
+    }
+
+    private fun extractGameIdFromUri(uri: Uri?): String? {
+        if (uri == null) return null
+        val fragment = uri.fragment ?: return null
+        if (!fragment.startsWith("jogo=")) return null
+        val raw = Uri.decode(fragment.removePrefix("jogo=")).trim()
+        if (raw.isBlank()) return null
+        val lastDash = raw.lastIndexOf('-')
+        return if (lastDash == -1) raw else raw.substring(lastDash + 1).takeIf { it.isNotBlank() }
     }
 }

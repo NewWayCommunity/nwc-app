@@ -83,7 +83,15 @@ data class Game(
         } + " bits"
     }
 
-    fun shareUrl(): String = "${NwcConstants.WEBSITE_BASE_URL}/#jogo=$id"
+    fun shareUrl(): String {
+        val normalized = java.text.Normalizer.normalize(name, java.text.Normalizer.Form.NFD)
+            .replace(Regex("[\\u0300-\\u036f]"), "")
+            .lowercase(java.util.Locale.ROOT)
+            .trim()
+            .replace(Regex("[^a-z0-9]+"), "-")
+            .trim('-')
+        return "${NwcConstants.WEBSITE_BASE_URL}/#jogo=$normalized-$id"
+    }
 }
 
 @Immutable
