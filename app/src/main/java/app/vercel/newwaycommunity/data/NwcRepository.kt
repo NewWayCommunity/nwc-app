@@ -355,6 +355,7 @@ class NwcRepository {
                 .update("pinned", !game.pinned)
                 .await()
             triggerCatalogRebuild()
+            Unit
         }
     }
 
@@ -362,6 +363,7 @@ class NwcRepository {
         runCatching {
             db.collection("games").document(gameId).delete().await()
             triggerCatalogRebuild()
+            Unit
         }
     }
 

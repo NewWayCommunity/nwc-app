@@ -6,12 +6,16 @@ plugins {
 
 android {
     namespace = "app.vercel.newwaycommunity"
-    compileSdk = 36
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 2
+        }
+    }
 
     defaultConfig {
         applicationId = "app.vercel.newwaycommunity"
         minSdk = 24
-        targetSdk = 36
+        targetSdk = 37
         versionCode = 14
         versionName = "3.0.0"
 
