@@ -74,6 +74,8 @@ actual object PlatformActions {
     actual val supportsDynamicColor: Boolean
         get() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
 
+    actual val supportsPullToRefresh: Boolean = true
+
     actual fun openUrl(url: String) {
         try {
             val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url)).apply {

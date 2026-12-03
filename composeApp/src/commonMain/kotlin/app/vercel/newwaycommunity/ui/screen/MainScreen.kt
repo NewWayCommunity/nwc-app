@@ -668,24 +668,15 @@ fun MainScreen(viewModel: MainViewModel) {
                             }
                         }
                     ) { scaffoldPadding ->
-                        val pullToRefreshState = rememberPullToRefreshState()
                         var isUserRefreshing by remember { mutableStateOf(false) }
                         LaunchedEffect(isLoading) {
                             if (!isLoading) isUserRefreshing = false
                         }
-                        PullToRefreshBox(
+                        PlatformPullToRefreshBox(
                             isRefreshing = isUserRefreshing,
                             onRefresh = {
                                 isUserRefreshing = true
                                 viewModel.refreshCatalog(force = true)
-                            },
-                            state = pullToRefreshState,
-                            indicator = {
-                                PullToRefreshDefaults.LoadingIndicator(
-                                    state = pullToRefreshState,
-                                    isRefreshing = isUserRefreshing,
-                                    modifier = Modifier.align(Alignment.TopCenter)
-                                )
                             },
                             modifier = Modifier
                                 .fillMaxSize()

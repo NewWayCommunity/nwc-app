@@ -60,6 +60,8 @@ actual object PlatformActions {
     actual val supportsDynamicColor: Boolean
         get() = DesktopDynamicColor.cachedSeedColor != null
 
+    actual val supportsPullToRefresh: Boolean = false
+
     actual fun openUrl(url: String) {
         try {
             if (Desktop.isDesktopSupported() && Desktop.getDesktop().isSupported(Desktop.Action.BROWSE)) {

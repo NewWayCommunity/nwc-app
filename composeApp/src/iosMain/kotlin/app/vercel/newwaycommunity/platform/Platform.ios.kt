@@ -16,7 +16,6 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.flowOf
 import platform.Foundation.NSBundle
 import platform.Foundation.NSDate
-import platform.Foundation.NSBundle
 import platform.Foundation.NSDateFormatter
 import platform.Foundation.NSLocale
 import platform.Foundation.NSString
@@ -70,6 +69,7 @@ actual object PlatformSettings {
 
 actual object PlatformActions {
     actual val supportsDynamicColor: Boolean = false
+    actual val supportsPullToRefresh: Boolean = true
 
     actual fun openUrl(url: String) {
         val nsUrl = NSURL.URLWithString(url) ?: return
@@ -128,7 +128,9 @@ actual fun PlatformBackHandler(enabled: Boolean, onBack: () -> Unit) {}
 actual fun PlatformUpdateChecker() {
     val versionCode = (NSBundle.mainBundle.infoDictionary?.get("CFBundleVersion") as? String)
         ?.toIntOrNull() ?: 14
-    val lang = (NSLocale.currentLocale.objectForKey(platform.Foundation.NSLocaleLanguageCode) as? String)
+    val lang = (NSLocale.preferredLanguages.firstOrNull() as? String)
+        ?.substringBefore("-")
+        ?.lowercase()
         ?: "pt"
     app.vercel.newwaycommunity.ui.screen.RemoteUpdateChecker(
         platformKey = "ios",

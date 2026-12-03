@@ -90,9 +90,9 @@ compose.desktop {
 
         nativeDistributions {
             targetFormats(TargetFormat.Dmg, TargetFormat.Msi, TargetFormat.Deb)
-            packageName = "NewWayCommunity"
+            packageName = "New Way Community"
             packageVersion = "3.0.1"
-            description = "New Way Community — Jogos Android e Apps Premium"
+            description = "New Way Community"
             vendor = "New Way Community"
 
             modules(
@@ -104,6 +104,8 @@ compose.desktop {
             )
 
             windows {
+                menu = true
+                shortcut = true
                 menuGroup = "New Way Community"
                 upgradeUuid = "8f5cf500-2026-4a11-9b00-000000000001"
                 iconFile.set(project.file("icons/windows.ico"))

@@ -21,6 +21,7 @@ expect object PlatformActions {
     fun shareText(title: String, text: String)
     fun showToast(message: String)
     val supportsDynamicColor: Boolean
+    val supportsPullToRefresh: Boolean
 }
 
 expect fun currentTimeMillis(): Long

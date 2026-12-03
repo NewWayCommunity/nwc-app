@@ -363,20 +363,11 @@ fun AdminPanelScreen(
             )
         }
     ) { padding ->
-        val pullToRefreshState = rememberPullToRefreshState()
-        PullToRefreshBox(
+        PlatformPullToRefreshBox(
             isRefreshing = isUserRefreshing,
             onRefresh = {
                 isUserRefreshing = true
                 viewModel.refreshCatalog(force = true)
-            },
-            state = pullToRefreshState,
-            indicator = {
-                PullToRefreshDefaults.LoadingIndicator(
-                    state = pullToRefreshState,
-                    isRefreshing = isUserRefreshing,
-                    modifier = Modifier.align(Alignment.TopCenter)
-                )
             },
             modifier = Modifier
                 .fillMaxSize()
