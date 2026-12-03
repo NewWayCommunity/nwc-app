@@ -1,9 +1,9 @@
 {
-    "version": "3.0.1",
-    "versionCode": 15,
+    "version": "3.0.2",
+    "versionCode": 16,
     "changelog": {
-        "pt": "fix desktop",
-        "en": "fix desktop"
+        "pt": "v3.0.2",
+        "en": "v3.0.2"
     },
     "downloadSources": [
         {
@@ -13,8 +13,8 @@
     ],
     "platforms": {
         "android": "https://github.com/newwaycommunity/nwc-app/releases/download/release/app-release.apk",
-        "windows": "https://github.com/newwaycommunity/nwc-app/releases/download/release/New Way Community-3.0.1.msi",
-        "macos": "https://github.com/newwaycommunity/nwc-app/releases/download/release/New Way Community-3.0.1.dmg",
-        "linux": "https://github.com/newwaycommunity/nwc-app/releases/download/release/newwaycommunity_3.0.1-1_amd64.deb"
+        "windows": "https://github.com/newwaycommunity/nwc-app/releases/download/release/NewWayCommunity-3.0.2.msi",
+        "macos": "https://github.com/newwaycommunity/nwc-app/releases/download/release/NewWayCommunity-3.0.2.dmg",
+        "linux": "https://github.com/newwaycommunity/nwc-app/releases/download/release/newwaycommunity_3.0.2-1_amd64.deb"
     }
 }
