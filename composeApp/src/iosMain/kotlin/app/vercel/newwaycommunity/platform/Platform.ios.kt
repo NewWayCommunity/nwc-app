@@ -14,7 +14,9 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.flowOf
+import platform.Foundation.NSBundle
 import platform.Foundation.NSDate
+import platform.Foundation.NSBundle
 import platform.Foundation.NSDateFormatter
 import platform.Foundation.NSLocale
 import platform.Foundation.NSString
@@ -123,7 +125,17 @@ actual fun platformDynamicColorScheme(darkTheme: Boolean): ColorScheme? = null
 actual fun PlatformBackHandler(enabled: Boolean, onBack: () -> Unit) {}
 
 @Composable
-actual fun PlatformUpdateChecker() {}
+actual fun PlatformUpdateChecker() {
+    val versionCode = (NSBundle.mainBundle.infoDictionary?.get("CFBundleVersion") as? String)
+        ?.toIntOrNull() ?: 14
+    val lang = (NSLocale.currentLocale.objectForKey(platform.Foundation.NSLocaleLanguageCode) as? String)
+        ?: "pt"
+    app.vercel.newwaycommunity.ui.screen.RemoteUpdateChecker(
+        platformKey = "ios",
+        currentVersionCode = versionCode,
+        languageCode = lang
+    )
+}
 
 actual class FirebaseBridge actual constructor() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)

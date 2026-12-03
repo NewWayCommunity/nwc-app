@@ -10,5 +10,12 @@
             "name": "GitHub",
             "url": "https://github.com/newwaycommunity/nwc-app/releases/download/release/app-release.apk"
         }
-    ]
+    ],
+    "platforms": {
+        "android": "https://github.com/newwaycommunity/nwc-app/releases/download/release/app-release.apk",
+        "windows": "https://github.com/newwaycommunity/nwc-app/releases/download/release/NewWayCommunity-3.0.0.msi",
+        "macos": "https://github.com/newwaycommunity/nwc-app/releases/download/release/NewWayCommunity-3.0.0.dmg",
+        "linux": "https://github.com/newwaycommunity/nwc-app/releases/download/release/newwaycommunity_3.0.0-1_amd64.deb",
+        "ios": "https://github.com/newwaycommunity/nwc-app/releases/download/release/NewWayCommunity-ios.ipa"
+    }
 }

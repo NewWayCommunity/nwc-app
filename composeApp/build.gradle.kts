@@ -91,7 +91,7 @@ compose.desktop {
         nativeDistributions {
             targetFormats(TargetFormat.Dmg, TargetFormat.Msi, TargetFormat.Deb)
             packageName = "NewWayCommunity"
-            packageVersion = "3.0.0"
+            packageVersion = "3.0.1"
             description = "New Way Community — Jogos Android e Apps Premium"
             vendor = "New Way Community"
 
@@ -106,12 +106,15 @@ compose.desktop {
             windows {
                 menuGroup = "New Way Community"
                 upgradeUuid = "8f5cf500-2026-4a11-9b00-000000000001"
+                iconFile.set(project.file("icons/windows.ico"))
             }
             macOS {
                 bundleID = "app.vercel.newwaycommunity"
+                iconFile.set(project.file("icons/macos.icns"))
             }
             linux {
                 packageName = "newwaycommunity"
+                iconFile.set(project.file("icons/linux.png"))
             }
         }
 

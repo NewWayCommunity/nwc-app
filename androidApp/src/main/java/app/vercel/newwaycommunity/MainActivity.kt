@@ -106,7 +106,9 @@ class MainActivity : ComponentActivity() {
                             if (jsonObject.optInt("versionCode", 0) > currentVersionCode) {
                                 serverVersionName = jsonObject.optString("version")
                                 serverChangelog = jsonObject.optJSONObject("changelog")?.optString(Locale.getDefault().language).orEmpty()
-                                updateUrl = jsonObject.optJSONArray("downloadSources")?.optJSONObject(0)?.optString("url").orEmpty()
+                                updateUrl = jsonObject.optJSONObject("platforms")?.optString("android")
+                                    ?.takeIf { it.isNotEmpty() }
+                                    ?: jsonObject.optJSONArray("downloadSources")?.optJSONObject(0)?.optString("url").orEmpty()
                                 if (updateUrl.isNotEmpty()) showUpdateDialog = true
                             }
                         }

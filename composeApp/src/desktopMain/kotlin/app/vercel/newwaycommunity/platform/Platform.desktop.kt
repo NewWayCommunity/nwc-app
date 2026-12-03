@@ -120,7 +120,19 @@ actual fun platformDynamicColorScheme(darkTheme: Boolean): ColorScheme? =
 actual fun PlatformBackHandler(enabled: Boolean, onBack: () -> Unit) {}
 
 @Composable
-actual fun PlatformUpdateChecker() {}
+actual fun PlatformUpdateChecker() {
+    val os = System.getProperty("os.name").lowercase()
+    val platformKey = when {
+        os.contains("win") -> "windows"
+        os.contains("mac") -> "macos"
+        else -> "linux"
+    }
+    app.vercel.newwaycommunity.ui.screen.RemoteUpdateChecker(
+        platformKey = platformKey,
+        currentVersionCode = 14,
+        languageCode = Locale.getDefault().language
+    )
+}
 
 actual class FirebaseBridge actual constructor() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)

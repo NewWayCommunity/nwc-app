@@ -168,6 +168,8 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v4
+
       - name: Download all artifacts
         uses: actions/download-artifact@v4
         with:
@@ -189,3 +191,58 @@ jobs:
           files: dist/*
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Generate and Push docs/update.json
+        run: |
+          python3 - <<'EOF'
+          import glob, json, os, re, subprocess
+
+          gradle_text = open("androidApp/build.gradle.kts", encoding="utf-8").read()
+          vc_match = re.search(r"versionCode\s*=\s*(\d+)", gradle_text)
+          vn_match = re.search(r'versionName\s*=\s*"([^"]+)"', gradle_text)
+          version_code = int(vc_match.group(1)) if vc_match else 1
+          version_name = vn_match.group(1) if vn_match else "1.0.0"
+
+          commit_msg = subprocess.check_output(
+              ["git", "log", "-1", "--pretty=%s"], text=True
+          ).strip()
+
+          base = "https://github.com/newwaycommunity/nwc-app/releases/download/release"
+          patterns = {
+              "android": "dist/*.apk",
+              "windows": "dist/*.msi",
+              "macos": "dist/*.dmg",
+              "linux": "dist/*.deb",
+              "ios": "dist/*.ipa",
+          }
+          platforms = {}
+          for key, pattern in patterns.items():
+              matches = sorted(glob.glob(pattern))
+              if matches:
+                  platforms[key] = f"{base}/{os.path.basename(matches[0])}"
+
+          data = {
+              "version": version_name,
+              "versionCode": version_code,
+              "changelog": {
+                  "pt": commit_msg,
+                  "en": commit_msg,
+              },
+              "downloadSources": (
+                  [{"name": "GitHub", "url": platforms["android"]}]
+                  if "android" in platforms
+                  else []
+              ),
+              "platforms": platforms,
+          }
+          with open("docs/update.json", "w", encoding="utf-8") as f:
+              json.dump(data, f, indent=4, ensure_ascii=False)
+              f.write("\n")
+          EOF
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/update.json
+          if ! git diff --cached --quiet; then
+            git commit -m "chore: update docs/update.json [skip ci]"
+            git push
+          fi
