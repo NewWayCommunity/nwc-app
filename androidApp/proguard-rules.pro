@@ -1,3 +1,4 @@
+-dontoptimize
 -keepattributes *Annotation*,Signature,InnerClasses,EnclosingMethod
 -keepclassmembers class * {
     @com.google.firebase.database.PropertyName <fields>;
