@@ -1,4 +1,4 @@
-name: Build Desktop and iOS
+name: Build All Platforms
 
 on:
   push:
@@ -6,6 +6,52 @@ on:
   workflow_dispatch:
 
 jobs:
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+          cache: gradle
+
+      - name: Decode google-services.json
+        env:
+          FIREBASE_SECRET: ${{ secrets.FIREBASE_SECRET }}
+        run: |
+          echo "$FIREBASE_SECRET" | base64 --decode > androidApp/google-services.json
+
+      - name: Decode keystore
+        run: |
+          echo "${{ secrets.KEYSTORE_FILE }}" | base64 --decode > androidApp/nwc-release-key.jks
+
+      - name: Grant execute permission for gradlew
+        run: |
+          if [ ! -f gradlew ]; then
+            gradle wrapper --gradle-version 9.6.0
+          fi
+          chmod +x gradlew
+
+      - name: Build and Sign Release APK via Gradle
+        env:
+          KEYSTORE_PATH: "nwc-release-key.jks"
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEYSTORE_ALIAS: ${{ secrets.KEYSTORE_ALIAS }}
+        run: ./gradlew :androidApp:assembleRelease --no-daemon
+
+      - name: Rename APK for Release
+        run: cp androidApp/build/outputs/apk/release/*.apk app-release.apk
+
+      - name: Upload Android APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-apk
+          path: app-release.apk
+
   windows:
     runs-on: windows-latest
     steps:
@@ -110,3 +156,31 @@ jobs:
         with:
           name: ios-ipa
           path: NewWayCommunity-ios.ipa
+
+  release:
+    needs: [android, windows, linux, macos, ios]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download all artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Delete Old GitHub Release
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release delete release --yes --cleanup-tag || true
+
+      - name: Publish Fresh Clean Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: release
+          name: "Latest release"
+          draft: false
+          prerelease: false
+          files: dist/*
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
