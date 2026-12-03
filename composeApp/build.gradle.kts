@@ -90,8 +90,8 @@ compose.desktop {
 
         nativeDistributions {
             targetFormats(TargetFormat.Dmg, TargetFormat.Msi, TargetFormat.Deb)
-            packageName = "New Way Community"
-            packageVersion = "3.0.1"
+            packageName = "NewWayCommunity"
+            packageVersion = "3.0.2"
             description = "New Way Community"
             vendor = "New Way Community"
 
