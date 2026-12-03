@@ -84,6 +84,7 @@ import app.vercel.newwaycommunity.model.Game
 import app.vercel.newwaycommunity.model.GameLink
 import app.vercel.newwaycommunity.model.NwcConstants
 import app.vercel.newwaycommunity.platform.PlatformActions
+import app.vercel.newwaycommunity.platform.currentTimeMillis
 import app.vercel.newwaycommunity.platform.formatIsoUtcNow
 import app.vercel.newwaycommunity.viewmodel.MainViewModel
 
@@ -768,7 +769,7 @@ fun AdminGameFormDialog(
                                     links = links,
                                     archivedLinks = archivedLinks.toList(),
                                     pinned = existingGame?.pinned ?: false,
-                                    createdAtMillis = existingGame?.createdAtMillis ?: System.currentTimeMillis()
+                                    createdAtMillis = existingGame?.createdAtMillis ?: currentTimeMillis()
                                 )
                                 viewModel.saveGame(gamePayload, existingGame) { ok, err ->
                                     isSaving = false

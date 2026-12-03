@@ -95,6 +95,14 @@ compose.desktop {
             description = "New Way Community — Jogos Android e Apps Premium"
             vendor = "New Way Community"
 
+            modules(
+                "java.desktop",
+                "java.prefs",
+                "java.logging",
+                "jdk.crypto.ec",
+                "jdk.unsupported"
+            )
+
             windows {
                 menuGroup = "New Way Community"
                 upgradeUuid = "8f5cf500-2026-4a11-9b00-000000000001"
@@ -105,6 +113,12 @@ compose.desktop {
             linux {
                 packageName = "newwaycommunity"
             }
+        }
+
+        buildTypes.release.proguard {
+            isEnabled.set(true)
+            obfuscate.set(false)
+            configurationFiles.from(project.file("compose-desktop.pro"))
         }
     }
 }

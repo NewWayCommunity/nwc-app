@@ -105,6 +105,7 @@ import app.vercel.newwaycommunity.model.NwcConstants
 import app.vercel.newwaycommunity.platform.PlatformActions
 import app.vercel.newwaycommunity.platform.PlatformBackHandler
 import app.vercel.newwaycommunity.platform.PlatformUpdateChecker
+import app.vercel.newwaycommunity.platform.currentTimeMillis
 import app.vercel.newwaycommunity.viewmodel.CatalogViewMode
 import app.vercel.newwaycommunity.viewmodel.MainViewModel
 import kotlinx.coroutines.launch
@@ -756,7 +757,7 @@ fun MainScreen(viewModel: MainViewModel) {
                                         ?: allGames.firstOrNull { it.bannerUrl.isNotBlank() }
                                         ?: allGames.firstOrNull()
                                 }
-                                val weekAgo = remember { System.currentTimeMillis() - 7L * 24L * 60L * 60L * 1000L }
+                                val weekAgo = remember { currentTimeMillis() - 7L * 24L * 60L * 60L * 1000L }
                                 val recentPair = remember(allGames) {
                                     val byNew = allGames.sortedByDescending { it.createdAtMillis }
                                     val lastWeek = byNew.filter { it.createdAtMillis >= weekAgo }

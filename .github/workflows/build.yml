@@ -67,11 +67,11 @@ jobs:
             gradle wrapper --gradle-version 9.6.0
           }
       - name: Build Windows MSI
-        run: ./gradlew.bat :composeApp:packageMsi --no-daemon
+        run: ./gradlew.bat :composeApp:packageReleaseMsi --no-daemon
       - uses: actions/upload-artifact@v4
         with:
           name: windows-msi
-          path: composeApp/build/compose/binaries/main/msi/*.msi
+          path: composeApp/build/compose/binaries/main-release/msi/*.msi
 
   linux:
     runs-on: ubuntu-latest
@@ -89,11 +89,11 @@ jobs:
           fi
           chmod +x gradlew
       - name: Build Linux DEB
-        run: ./gradlew :composeApp:packageDeb --no-daemon
+        run: ./gradlew :composeApp:packageReleaseDeb --no-daemon
       - uses: actions/upload-artifact@v4
         with:
           name: linux-deb
-          path: composeApp/build/compose/binaries/main/deb/*.deb
+          path: composeApp/build/compose/binaries/main-release/deb/*.deb
 
   macos:
     runs-on: macos-latest
@@ -113,11 +113,11 @@ jobs:
           fi
           chmod +x gradlew
       - name: Build macOS DMG
-        run: ./gradlew :composeApp:packageDmg --no-daemon
+        run: ./gradlew :composeApp:packageReleaseDmg --no-daemon
       - uses: actions/upload-artifact@v4
         with:
           name: macos-dmg
-          path: composeApp/build/compose/binaries/main/dmg/*.dmg
+          path: composeApp/build/compose/binaries/main-release/dmg/*.dmg
 
   ios:
     runs-on: macos-latest
