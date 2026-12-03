@@ -396,10 +396,12 @@ object RestFirebaseClient {
  */
 internal fun parseIsoMillis(iso: String): Long {
     val match = Regex("""^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})""").find(iso) ?: return 0L
-    val (y, m, d, hh, mm, ss) = match.destructured.let {
-        listOf(it.component1().toInt(), it.component2().toInt(), it.component3().toInt(),
-            it.component4().toInt(), it.component5().toInt(), it.component6().toInt())
-    }
+    val y = match.groupValues[1].toInt()
+    val m = match.groupValues[2].toInt()
+    val d = match.groupValues[3].toInt()
+    val hh = match.groupValues[4].toInt()
+    val mm = match.groupValues[5].toInt()
+    val ss = match.groupValues[6].toInt()
     // Days since 1970-01-01 using Howard Hinnant's civil-from-days algorithm
     val yr = if (m <= 2) y - 1 else y
     val era = (if (yr >= 0) yr else yr - 399) / 400
