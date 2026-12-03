@@ -31,6 +31,8 @@
 -keep class okio.** { *; }
 
 # Coroutines
+-keep class kotlinx.coroutines.Job { *; }
+-keep class kotlinx.coroutines.JobSupport { *; }
 -keepnames class kotlinx.coroutines.internal.MainDispatcherFactory {}
 -keepnames class kotlinx.coroutines.CoroutineExceptionHandler {}
 -keepclassmembers class kotlinx.coroutines.** {

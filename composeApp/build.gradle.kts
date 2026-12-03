@@ -121,6 +121,7 @@ compose.desktop {
         }
 
         buildTypes.release.proguard {
+            version.set("7.10.0")
             isEnabled.set(true)
             obfuscate.set(false)
             configurationFiles.from(project.file("compose-desktop.pro"))
