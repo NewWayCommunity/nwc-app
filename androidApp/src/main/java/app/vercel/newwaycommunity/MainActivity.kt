@@ -38,6 +38,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
 import app.vercel.newwaycommunity.platform.AndroidPlatformContext
+import app.vercel.newwaycommunity.ui.theme.AppTheme
 import app.vercel.newwaycommunity.util.UpdateUtil
 import app.vercel.newwaycommunity.viewmodel.MainViewModel
 import kotlinx.coroutines.Dispatchers
@@ -66,6 +67,7 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             val themeMode by viewModel.selectedThemeMode.collectAsState()
+            val monetEnabled by viewModel.monetEnabled.collectAsState()
             val isCalculatedDark = when (themeMode) {
                 0 -> false
                 2 -> true
@@ -115,56 +117,58 @@ class MainActivity : ComponentActivity() {
             NwcApp(viewModel = viewModel)
 
             if (showUpdateDialog) {
-                var isDownloading by remember { mutableStateOf(false) }
-                var progress by remember { mutableStateOf(0f) }
+                AppTheme(themeMode = themeMode, dynamicColor = monetEnabled) {
+                    var isDownloading by remember { mutableStateOf(false) }
+                    var progress by remember { mutableStateOf(0f) }
 
-                AlertDialog(
-                    onDismissRequest = { if (!isDownloading) showUpdateDialog = false },
-                    shape = RoundedCornerShape(28.dp),
-                    title = { Text("Nova Atualização Disponível!", style = MaterialTheme.typography.headlineSmall) },
-                    text = {
-                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Text("Versão: $serverVersionName", style = MaterialTheme.typography.titleSmall)
-                            if (serverChangelog.isNotEmpty()) {
-                                Text("Novidades:", fontWeight = FontWeight.Bold)
-                                Text(serverChangelog, style = MaterialTheme.typography.bodyMedium)
-                            }
-                            if (isDownloading) {
-                                Spacer(modifier = Modifier.height(8.dp))
-                                LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth())
-                                Text(
-                                    text = "Baixando: ${(progress * 100).toInt()}%",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    modifier = Modifier.align(Alignment.End)
-                                )
-                            }
-                        }
-                    },
-                    confirmButton = {
-                        Button(
-                            enabled = !isDownloading,
-                            shape = CircleShape,
-                            onClick = {
-                                isDownloading = true
-                                scope.launch {
-                                    val apkFile = UpdateUtil.downloadApk(this@MainActivity, updateUrl) { prg -> progress = prg }
-                                    isDownloading = false
-                                    if (apkFile != null) {
-                                        UpdateUtil.installApk(this@MainActivity, apkFile)
-                                        showUpdateDialog = false
-                                    } else {
-                                        Toast.makeText(this@MainActivity, "Erro no download!", Toast.LENGTH_SHORT).show()
-                                    }
+                    AlertDialog(
+                        onDismissRequest = { if (!isDownloading) showUpdateDialog = false },
+                        shape = RoundedCornerShape(28.dp),
+                        title = { Text("Nova Atualização Disponível!", style = MaterialTheme.typography.headlineSmall) },
+                        text = {
+                            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Text("Versão: $serverVersionName", style = MaterialTheme.typography.titleSmall)
+                                if (serverChangelog.isNotEmpty()) {
+                                    Text("Novidades:", fontWeight = FontWeight.Bold)
+                                    Text(serverChangelog, style = MaterialTheme.typography.bodyMedium)
+                                }
+                                if (isDownloading) {
+                                    Spacer(modifier = Modifier.height(8.dp))
+                                    LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth())
+                                    Text(
+                                        text = "Baixando: ${(progress * 100).toInt()}%",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        modifier = Modifier.align(Alignment.End)
+                                    )
                                 }
                             }
-                        ) { Text("Atualizar") }
-                    },
-                    dismissButton = {
-                        if (!isDownloading) {
-                            TextButton(onClick = { showUpdateDialog = false }) { Text("Mais tarde") }
+                        },
+                        confirmButton = {
+                            Button(
+                                enabled = !isDownloading,
+                                shape = CircleShape,
+                                onClick = {
+                                    isDownloading = true
+                                    scope.launch {
+                                        val apkFile = UpdateUtil.downloadApk(this@MainActivity, updateUrl) { prg -> progress = prg }
+                                        isDownloading = false
+                                        if (apkFile != null) {
+                                            UpdateUtil.installApk(this@MainActivity, apkFile)
+                                            showUpdateDialog = false
+                                        } else {
+                                            Toast.makeText(this@MainActivity, "Erro no download!", Toast.LENGTH_SHORT).show()
+                                        }
+                                    }
+                                }
+                            ) { Text("Atualizar") }
+                        },
+                        dismissButton = {
+                            if (!isDownloading) {
+                                TextButton(onClick = { showUpdateDialog = false }) { Text("Mais tarde") }
+                            }
                         }
-                    }
-                )
+                    )
+                }
             }
         }
     }

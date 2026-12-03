@@ -57,7 +57,8 @@ actual object PlatformSettings {
 }
 
 actual object PlatformActions {
-    actual val supportsDynamicColor: Boolean = false
+    actual val supportsDynamicColor: Boolean
+        get() = DesktopDynamicColor.cachedSeedColor != null
 
     actual fun openUrl(url: String) {
         try {
@@ -112,7 +113,8 @@ actual fun createPlatformHttpClient(): HttpClient = HttpClient(OkHttp)
 actual fun observeConnectivity(): Flow<Boolean> = flowOf(true)
 
 @Composable
-actual fun platformDynamicColorScheme(darkTheme: Boolean): ColorScheme? = null
+actual fun platformDynamicColorScheme(darkTheme: Boolean): ColorScheme? =
+    DesktopDynamicColor.colorScheme(darkTheme)
 
 @Composable
 actual fun PlatformBackHandler(enabled: Boolean, onBack: () -> Unit) {}
