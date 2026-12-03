@@ -2,8 +2,8 @@
     "version": "3.0.2",
     "versionCode": 16,
     "changelog": {
-        "pt": "fix windows",
-        "en": "fix windows"
+        "pt": "fix auth saving on ios/desktop and add refresh button if pulldown thingy is disabled, add f5 support",
+        "en": "fix auth saving on ios/desktop and add refresh button if pulldown thingy is disabled, add f5 support"
     },
     "downloadSources": [
         {
@@ -15,6 +15,7 @@
         "android": "https://github.com/newwaycommunity/nwc-app/releases/download/release/app-release.apk",
         "windows": "https://github.com/newwaycommunity/nwc-app/releases/download/release/NewWayCommunity-3.0.2.msi",
         "macos": "https://github.com/newwaycommunity/nwc-app/releases/download/release/NewWayCommunity-3.0.2.dmg",
-        "linux": "https://github.com/newwaycommunity/nwc-app/releases/download/release/newwaycommunity_3.0.2-1_amd64.deb"
+        "linux": "https://github.com/newwaycommunity/nwc-app/releases/download/release/newwaycommunity_3.0.2-1_amd64.deb",
+        "ios": "https://github.com/newwaycommunity/nwc-app/releases/download/release/NewWayCommunity-ios.ipa"
     }
 }
