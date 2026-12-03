@@ -14,4 +14,5 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "NewWayCommunity"
-include(":app")
+include(":androidApp")
+include(":composeApp")

@@ -26,11 +26,11 @@ jobs:
       env:
         FIREBASE_SECRET: ${{ secrets.FIREBASE_SECRET }}
       run: |
-        echo "$FIREBASE_SECRET" | base64 --decode > app/google-services.json
+        echo "$FIREBASE_SECRET" | base64 --decode > androidApp/google-services.json
 
     - name: Decode keystore
       run: |
-        echo "${{ secrets.KEYSTORE_FILE }}" | base64 --decode > app/nwc-release-key.jks
+        echo "${{ secrets.KEYSTORE_FILE }}" | base64 --decode > androidApp/nwc-release-key.jks
 
     - name: Grant execute permission for gradlew
       run: |
@@ -44,11 +44,11 @@ jobs:
         KEYSTORE_PATH: "nwc-release-key.jks"
         KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
         KEYSTORE_ALIAS: ${{ secrets.KEYSTORE_ALIAS }}
-      run: ./gradlew assembleRelease --no-daemon
+      run: ./gradlew :androidApp:assembleRelease --no-daemon
 
     - name: Rename APK for Release
       run: |
-        cp app/build/outputs/apk/release/app-release.apk app-release.apk
+        cp androidApp/build/outputs/apk/release/*.apk app-release.apk
 
     - name: Delete Old GitHub Release
       env:
