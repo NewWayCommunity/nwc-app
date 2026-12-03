@@ -1,3 +1,4 @@
+-dontoptimize
 -dontobfuscate
 -dontwarn **
 -ignorewarnings
