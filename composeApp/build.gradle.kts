@@ -97,7 +97,7 @@ compose.desktop {
 
             windows {
                 menuGroup = "New Way Community"
-                upgradeUuid = "8f5cf500-2026-4a11-9b00-newwaycomm01"
+                upgradeUuid = "8f5cf500-2026-4a11-9b00-000000000001"
             }
             macOS {
                 bundleID = "app.vercel.newwaycommunity"

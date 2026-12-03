@@ -135,7 +135,7 @@
 
 /* Begin XCBuildConfiguration section */
 		B9E1000B2B00000100000001 /* Debug */ = {
-			isa = PBXBuildConfiguration;
+			isa = XCBuildConfiguration;
 			buildSettings = {
 				CLANG_ENABLE_MODULES = YES;
 				CODE_SIGNING_ALLOWED = NO;
@@ -151,7 +151,7 @@
 			name = Debug;
 		};
 		B9E1000C2B00000100000001 /* Release */ = {
-			isa = PBXBuildConfiguration;
+			isa = XCBuildConfiguration;
 			buildSettings = {
 				CLANG_ENABLE_MODULES = YES;
 				CODE_SIGNING_ALLOWED = NO;
