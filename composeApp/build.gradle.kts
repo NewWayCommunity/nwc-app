@@ -45,7 +45,7 @@ kotlin {
             api(compose.foundation)
             api(compose.ui)
             api(compose.components.resources)
-            api("org.jetbrains.compose.material3:material3:1.11.0-alpha07")
+            api("org.jetbrains.compose.material3:material3:1.10.0-alpha05")
 
             implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.10.1")
             implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.13.0")
