@@ -128,7 +128,7 @@ actual fun PlatformBackHandler(enabled: Boolean, onBack: () -> Unit) {}
 actual fun PlatformUpdateChecker() {
     val versionCode = (NSBundle.mainBundle.infoDictionary?.get("CFBundleVersion") as? String)
         ?.toIntOrNull() ?: 14
-    val lang = (NSLocale.preferredLanguages.firstOrNull() as? String)
+    val lang = (NSBundle.mainBundle.preferredLocalizations.firstOrNull() as? String)
         ?.substringBefore("-")
         ?.lowercase()
         ?: "pt"
