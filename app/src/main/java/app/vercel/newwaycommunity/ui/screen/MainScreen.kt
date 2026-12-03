@@ -20,6 +20,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -29,12 +30,14 @@ import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
@@ -1133,54 +1136,62 @@ fun MainScreen(viewModel: MainViewModel) {
                                         }
                                     }
 
-                                    LazyColumn(
-                                        modifier = Modifier.fillMaxSize(),
-                                        contentPadding = PaddingValues(top = 12.dp),
-                                        verticalArrangement = Arrangement.spacedBy(20.dp)
-                                    ) {
-                                        if (recentlyUpdated.isNotEmpty()) {
-                                            item {
-                                                Box(modifier = Modifier.padding(horizontal = 16.dp)) {
-                                                    GenreCarouselRow(
-                                                        title = "Atualizados recentemente",
-                                                        count = recentlyUpdated.size,
-                                                        games = recentlyUpdated,
-                                                        favorites = favorites,
-                                                        iconRes = R.drawable.ic_outline_update_24,
-                                                        onGameClick = { selectedGameDetail = it },
-                                                        onFavoriteClick = { viewModel.toggleFavorite(it.id) }
-                                                    )
+                                    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+                                        val viewportHeight = maxHeight
+                                        Column(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .verticalScroll(rememberScrollState())
+                                                .heightIn(min = viewportHeight),
+                                            verticalArrangement = Arrangement.SpaceBetween
+                                        ) {
+                                            Column(
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .padding(top = 12.dp, bottom = 16.dp),
+                                                verticalArrangement = Arrangement.spacedBy(20.dp)
+                                            ) {
+                                                if (recentlyUpdated.isNotEmpty()) {
+                                                    Box(modifier = Modifier.padding(horizontal = 16.dp)) {
+                                                        GenreCarouselRow(
+                                                            title = "Atualizados recentemente",
+                                                            count = recentlyUpdated.size,
+                                                            games = recentlyUpdated,
+                                                            favorites = favorites,
+                                                            iconRes = R.drawable.ic_outline_update_24,
+                                                            onGameClick = { selectedGameDetail = it },
+                                                            onFavoriteClick = { viewModel.toggleFavorite(it.id) }
+                                                        )
+                                                    }
+                                                }
+                                                if (pinnedGames.isNotEmpty()) {
+                                                    Box(modifier = Modifier.padding(horizontal = 16.dp)) {
+                                                        GenreCarouselRow(
+                                                            title = "Fixados",
+                                                            count = pinnedGames.size,
+                                                            games = pinnedGames,
+                                                            favorites = favorites,
+                                                            iconRes = R.drawable.ic_outline_keep_24,
+                                                            onGameClick = { selectedGameDetail = it },
+                                                            onFavoriteClick = { viewModel.toggleFavorite(it.id) }
+                                                        )
+                                                    }
+                                                }
+                                                genreGroups.forEach { (genreTitle, genreList) ->
+                                                    key(genreTitle) {
+                                                        Box(modifier = Modifier.padding(horizontal = 16.dp)) {
+                                                            GenreCarouselRow(
+                                                                title = genreTitle,
+                                                                count = genreList.size,
+                                                                games = genreList,
+                                                                favorites = favorites,
+                                                                onGameClick = { selectedGameDetail = it },
+                                                                onFavoriteClick = { viewModel.toggleFavorite(it.id) }
+                                                            )
+                                                        }
+                                                    }
                                                 }
                                             }
-                                        }
-                                        if (pinnedGames.isNotEmpty()) {
-                                            item {
-                                                Box(modifier = Modifier.padding(horizontal = 16.dp)) {
-                                                    GenreCarouselRow(
-                                                        title = "Fixados",
-                                                        count = pinnedGames.size,
-                                                        games = pinnedGames,
-                                                        favorites = favorites,
-                                                        iconRes = R.drawable.ic_outline_keep_24,
-                                                        onGameClick = { selectedGameDetail = it },
-                                                        onFavoriteClick = { viewModel.toggleFavorite(it.id) }
-                                                    )
-                                                }
-                                            }
-                                        }
-                                        items(genreGroups, key = { it.key }) { (genreTitle, genreList) ->
-                                            Box(modifier = Modifier.padding(horizontal = 16.dp)) {
-                                                GenreCarouselRow(
-                                                    title = genreTitle,
-                                                    count = genreList.size,
-                                                    games = genreList,
-                                                    favorites = favorites,
-                                                    onGameClick = { selectedGameDetail = it },
-                                                    onFavoriteClick = { viewModel.toggleFavorite(it.id) }
-                                                )
-                                            }
-                                        }
-                                        item {
                                             SiteFooter(
                                                 onDiscordClick = {
                                                     try {
@@ -1197,41 +1208,71 @@ fun MainScreen(viewModel: MainViewModel) {
                                     }
                                 } else {
                                     val limitedGames = games.take(visibleItemsCount)
-                                    LazyVerticalGrid(
-                                        state = gridState,
-                                        columns = GridCells.Adaptive(130.dp),
-                                        modifier = Modifier.fillMaxSize(),
-                                        contentPadding = PaddingValues(16.dp),
-                                        verticalArrangement = Arrangement.spacedBy(12.dp),
-                                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                                    ) {
-                                        items(limitedGames, key = { it.id }) { game ->
-                                            GameCard(
-                                                game = game,
-                                                isFavorite = game.id in favorites,
-                                                onCardClick = { selectedGameDetail = game },
-                                                onFavoriteClick = { viewModel.toggleFavorite(game.id) }
-                                            )
-                                        }
-                                        if (games.size > visibleItemsCount) {
-                                            item(span = { GridItemSpan(maxCurrentLineSpan) }) {
-                                                Box(
-                                                    modifier = Modifier
-                                                        .fillMaxWidth()
-                                                        .padding(vertical = 16.dp),
-                                                    contentAlignment = Alignment.Center
-                                                ) {
-                                                    FilledTonalButton(
-                                                        onClick = { visibleItemsCount += 16 },
-                                                        shape = CircleShape
+                                    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+                                        val viewportHeight = maxHeight
+                                        val cols = ((maxWidth - 32.dp + 12.dp) / (138.dp + 12.dp))
+                                            .toInt()
+                                            .coerceAtLeast(2)
+                                        val rows = remember(limitedGames, cols) { limitedGames.chunked(cols) }
+
+                                        Column(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .verticalScroll(rememberScrollState())
+                                                .heightIn(min = viewportHeight),
+                                            verticalArrangement = Arrangement.SpaceBetween
+                                        ) {
+                                            Column(
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .padding(top = 12.dp, bottom = 16.dp),
+                                                verticalArrangement = Arrangement.spacedBy(12.dp)
+                                            ) {
+                                                rows.forEach { rowGames ->
+                                                    Row(
+                                                        modifier = Modifier
+                                                            .fillMaxWidth()
+                                                            .padding(horizontal = 16.dp),
+                                                        horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally)
                                                     ) {
-                                                        Text("Mostrar Mais (${games.size - visibleItemsCount} restantes)")
+                                                        rowGames.forEach { game ->
+                                                            key(game.id) {
+                                                                GameCard(
+                                                                    game = game,
+                                                                    isFavorite = game.id in favorites,
+                                                                    onCardClick = { selectedGameDetail = game },
+                                                                    onFavoriteClick = { viewModel.toggleFavorite(game.id) },
+                                                                    modifier = Modifier
+                                                                        .weight(1f)
+                                                                        .widthIn(max = 152.dp)
+                                                                )
+                                                            }
+                                                        }
+                                                        repeat(cols - rowGames.size) {
+                                                            Spacer(
+                                                                modifier = Modifier
+                                                                    .weight(1f)
+                                                                    .widthIn(max = 152.dp)
+                                                            )
+                                                        }
+                                                    }
+                                                }
+                                                if (games.size > visibleItemsCount) {
+                                                    Box(
+                                                        modifier = Modifier
+                                                            .fillMaxWidth()
+                                                            .padding(vertical = 8.dp),
+                                                        contentAlignment = Alignment.Center
+                                                    ) {
+                                                        FilledTonalButton(
+                                                            onClick = { visibleItemsCount += 16 },
+                                                            shape = CircleShape
+                                                        ) {
+                                                            Text("Mostrar Mais (${games.size - visibleItemsCount} restantes)")
+                                                        }
                                                     }
                                                 }
                                             }
-                                        }
-                                        item(span = { GridItemSpan(maxCurrentLineSpan) }) {
-                                            Spacer(modifier = Modifier.height(8.dp))
                                             SiteFooter(
                                                 onDiscordClick = {
                                                     try {

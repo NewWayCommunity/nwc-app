@@ -1,9 +1,9 @@
 {
-    "version": "3.0.0",
-    "versionCode": 13,
+    "version": "3.0.1",
+    "versionCode": 15,
     "changelog": {
-        "pt": "android edition, dont forget to remove old app",
-        "en": "android edition, dont forget to remove old app"
+        "pt": "fix footer",
+        "en": "fix footer"
     },
     "downloadSources": [
         {

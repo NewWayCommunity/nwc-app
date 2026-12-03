@@ -16,8 +16,8 @@ android {
         applicationId = "app.vercel.newwaycommunity"
         minSdk = 24
         targetSdk = 37
-        versionCode = 14
-        versionName = "3.0.0"
+        versionCode = 15
+        versionName = "3.0.1"
 
         vectorDrawables {
             useSupportLibrary = true
