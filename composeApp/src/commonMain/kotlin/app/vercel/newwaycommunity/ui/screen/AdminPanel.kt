@@ -336,6 +336,20 @@ fun AdminPanelScreen(
                     }
                 },
                 actions = {
+                    if (!PlatformActions.supportsPullToRefresh) {
+                        IconButton(
+                            onClick = {
+                                isUserRefreshing = true
+                                viewModel.refreshCatalog(force = true)
+                            },
+                            enabled = !isUserRefreshing
+                        ) {
+                            Icon(
+                                painter = painterResource(Res.drawable.ic_outline_refresh_24),
+                                contentDescription = "Atualizar"
+                            )
+                        }
+                    }
                     IconButton(onClick = onLogout) {
                         Icon(
                             painterResource(Res.drawable.ic_outline_logout_24),

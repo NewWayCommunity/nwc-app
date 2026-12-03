@@ -68,6 +68,14 @@ actual object PlatformSettings {
     actual fun putStringSet(key: String, value: Set<String>) {
         prefs.edit().putStringSet(key, value).apply()
     }
+
+    actual fun getString(key: String): String? = prefs.getString(key, null)
+
+    actual fun putString(key: String, value: String?) {
+        prefs.edit().apply {
+            if (value == null) remove(key) else putString(key, value)
+        }.apply()
+    }
 }
 
 actual object PlatformActions {

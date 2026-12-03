@@ -54,6 +54,13 @@ actual object PlatformSettings {
     actual fun putStringSet(key: String, value: Set<String>) {
         prefs.put(key, value.joinToString("\n"))
     }
+
+    actual fun getString(key: String): String? =
+        prefs.get(key, null)?.takeIf { it.isNotEmpty() }
+
+    actual fun putString(key: String, value: String?) {
+        if (value == null) prefs.remove(key) else prefs.put(key, value)
+    }
 }
 
 actual object PlatformActions {

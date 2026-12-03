@@ -14,6 +14,8 @@ expect object PlatformSettings {
     fun putBoolean(key: String, value: Boolean)
     fun getStringSet(key: String): Set<String>
     fun putStringSet(key: String, value: Set<String>)
+    fun getString(key: String): String?
+    fun putString(key: String, value: String?)
 }
 
 expect object PlatformActions {

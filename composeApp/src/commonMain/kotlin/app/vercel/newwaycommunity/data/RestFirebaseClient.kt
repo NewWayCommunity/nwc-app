@@ -5,7 +5,9 @@ import app.vercel.newwaycommunity.model.CatalogPayload
 import app.vercel.newwaycommunity.model.Game
 import app.vercel.newwaycommunity.model.GameLink
 import app.vercel.newwaycommunity.model.NwcConstants
+import app.vercel.newwaycommunity.platform.PlatformSettings
 import app.vercel.newwaycommunity.platform.createPlatformHttpClient
+import app.vercel.newwaycommunity.platform.currentTimeMillis
 import app.vercel.newwaycommunity.platform.formatIsoUtcNow
 import io.ktor.client.request.delete
 import io.ktor.client.request.get
@@ -46,11 +48,23 @@ object RestFirebaseClient {
     private const val FIRESTORE_BASE =
         "https://firestore.googleapis.com/v1/projects/$PROJECT_ID/databases/(default)/documents"
 
+    private const val PREF_REFRESH_TOKEN = "firebase_refresh_token"
+
     private val json = Json { ignoreUnknownKeys = true }
     private val http = createPlatformHttpClient()
 
     private var idToken: String? = null
-    private var refreshToken: String? = null
+    private var idTokenExpiresAtMillis: Long = 0L
+    private var refreshToken: String? = PlatformSettings.getString(PREF_REFRESH_TOKEN)
+
+    private fun saveTokens(newIdToken: String, newRefreshToken: String?, expiresInSeconds: Long) {
+        idToken = newIdToken
+        idTokenExpiresAtMillis = currentTimeMillis() + (expiresInSeconds - 60L).coerceAtLeast(60L) * 1000L
+        if (!newRefreshToken.isNullOrBlank()) {
+            refreshToken = newRefreshToken
+            PlatformSettings.putString(PREF_REFRESH_TOKEN, newRefreshToken)
+        }
+    }
 
     suspend fun signInWithEmailAndPassword(email: String, password: String): Result<Unit> = runCatching {
         val body = buildJsonObject {
@@ -68,8 +82,10 @@ object RestFirebaseClient {
             val msg = obj["error"]?.jsonObject?.get("message")?.jsonPrimitive?.contentOrNull ?: "Falha ao autenticar."
             error(msg)
         }
-        idToken = obj["idToken"]?.jsonPrimitive?.contentOrNull ?: error("Token ausente.")
-        refreshToken = obj["refreshToken"]?.jsonPrimitive?.contentOrNull
+        val token = obj["idToken"]?.jsonPrimitive?.contentOrNull ?: error("Token ausente.")
+        val rt = obj["refreshToken"]?.jsonPrimitive?.contentOrNull
+        val expiresIn = obj["expiresIn"]?.jsonPrimitive?.contentOrNull?.toLongOrNull() ?: 3600L
+        saveTokens(token, rt, expiresIn)
     }
 
     suspend fun signInWithCustomToken(customToken: String): Result<Unit> = runCatching {
@@ -87,13 +103,17 @@ object RestFirebaseClient {
             val msg = obj["error"]?.jsonObject?.get("message")?.jsonPrimitive?.contentOrNull ?: "Sessão inválida."
             error(msg)
         }
-        idToken = obj["idToken"]?.jsonPrimitive?.contentOrNull ?: error("Token ausente.")
-        refreshToken = obj["refreshToken"]?.jsonPrimitive?.contentOrNull
+        val token = obj["idToken"]?.jsonPrimitive?.contentOrNull ?: error("Token ausente.")
+        val rt = obj["refreshToken"]?.jsonPrimitive?.contentOrNull
+        val expiresIn = obj["expiresIn"]?.jsonPrimitive?.contentOrNull?.toLongOrNull() ?: 3600L
+        saveTokens(token, rt, expiresIn)
     }
 
     suspend fun currentIdToken(forceRefresh: Boolean): String? {
-        if (!forceRefresh && idToken != null) return idToken
-        val rt = refreshToken ?: return idToken
+        val now = currentTimeMillis()
+        if (!forceRefresh && idToken != null && now < idTokenExpiresAtMillis) return idToken
+        val rt = refreshToken ?: PlatformSettings.getString(PREF_REFRESH_TOKEN)?.also { refreshToken = it }
+            ?: return idToken
         return runCatching {
             val resp = http.post("https://securetoken.googleapis.com/v1/token?key=$API_KEY") {
                 contentType(ContentType.Application.FormUrlEncoded)
@@ -101,8 +121,12 @@ object RestFirebaseClient {
             }
             val obj = json.parseToJsonElement(resp.bodyAsText()).jsonObject
             if (resp.status.value in 200..299) {
-                idToken = obj["id_token"]?.jsonPrimitive?.contentOrNull
-                refreshToken = obj["refresh_token"]?.jsonPrimitive?.contentOrNull ?: rt
+                val token = obj["id_token"]?.jsonPrimitive?.contentOrNull
+                val newRt = obj["refresh_token"]?.jsonPrimitive?.contentOrNull ?: rt
+                val expiresIn = obj["expires_in"]?.jsonPrimitive?.contentOrNull?.toLongOrNull() ?: 3600L
+                if (token != null) saveTokens(token, newRt, expiresIn)
+            } else if (resp.status.value in 400..499) {
+                signOut()
             }
             idToken
         }.getOrDefault(idToken)
@@ -110,7 +134,9 @@ object RestFirebaseClient {
 
     fun signOut() {
         idToken = null
+        idTokenExpiresAtMillis = 0L
         refreshToken = null
+        PlatformSettings.putString(PREF_REFRESH_TOKEN, null)
     }
 
     suspend fun fetchCatalogFromFirestore(): Result<CatalogPayload> = runCatching {

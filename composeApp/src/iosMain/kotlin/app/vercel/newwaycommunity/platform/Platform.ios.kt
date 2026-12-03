@@ -65,6 +65,13 @@ actual object PlatformSettings {
     actual fun putStringSet(key: String, value: Set<String>) {
         defaults.setObject(value.joinToString("\n"), key)
     }
+
+    actual fun getString(key: String): String? =
+        defaults.stringForKey(key)?.takeIf { it.isNotEmpty() }
+
+    actual fun putString(key: String, value: String?) {
+        if (value == null) defaults.removeObjectForKey(key) else defaults.setObject(value, key)
+    }
 }
 
 actual object PlatformActions {

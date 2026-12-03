@@ -91,6 +91,11 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalFocusManager
 import org.jetbrains.compose.resources.painterResource
@@ -218,7 +223,18 @@ fun MainScreen(viewModel: MainViewModel) {
         )
     }
 
-    Box(modifier = Modifier.fillMaxSize()) {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .onPreviewKeyEvent { event ->
+                if (event.type == KeyEventType.KeyDown && event.key == Key.F5) {
+                    viewModel.refreshCatalog(force = true)
+                    true
+                } else {
+                    false
+                }
+            }
+    ) {
         if (isCalculatedDark) {
             StarsEffectComponent(
                 useDynamicColors = monetEnabled && PlatformActions.supportsDynamicColor
@@ -618,6 +634,19 @@ fun MainScreen(viewModel: MainViewModel) {
                                                         )
                                                     }
                                                 }
+                                            }
+                                        }
+
+                                        if (!PlatformActions.supportsPullToRefresh) {
+                                            IconButton(
+                                                onClick = { viewModel.refreshCatalog(force = true) },
+                                                enabled = !isLoading
+                                            ) {
+                                                Icon(
+                                                    painter = painterResource(Res.drawable.ic_outline_refresh_24),
+                                                    contentDescription = "Atualizar",
+                                                    tint = MaterialTheme.colorScheme.onSurface
+                                                )
                                             }
                                         }
 
