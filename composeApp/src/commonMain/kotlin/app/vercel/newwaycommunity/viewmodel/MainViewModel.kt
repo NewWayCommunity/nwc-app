@@ -15,6 +15,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -137,11 +138,12 @@ class MainViewModel {
         }
 
         viewModelScope.launch {
-            observeConnectivity().collect { online ->
+            observeConnectivity().distinctUntilChanged().collect { online ->
+                val wasOffline = !_isOnline.value
                 _isOnline.value = online
-                if (online) {
+                if (online && (wasOffline || _allGames.value.isEmpty())) {
                     refreshCatalog()
-                } else {
+                } else if (!online) {
                     _isLoading.value = false
                 }
             }

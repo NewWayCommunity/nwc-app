@@ -31,6 +31,7 @@ import io.ktor.client.engine.okhttp.OkHttp
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.tasks.await
 import java.text.Normalizer
 import java.text.SimpleDateFormat
@@ -163,7 +164,7 @@ actual fun observeConnectivity(): Flow<Boolean> = callbackFlow {
 
     cm.registerDefaultNetworkCallback(callback)
     awaitClose { cm.unregisterNetworkCallback(callback) }
-}
+}.distinctUntilChanged()
 
 @Composable
 actual fun platformDynamicColorScheme(darkTheme: Boolean): ColorScheme? {
