@@ -143,6 +143,21 @@ jobs:
             gradle wrapper --gradle-version 9.6.0
           fi
           chmod +x gradlew
+      - name: Sync iOS Version from Android
+        run: |
+          python3 - <<'EOF'
+          import plistlib, re
+          gradle_text = open("androidApp/build.gradle.kts", encoding="utf-8").read()
+          vc = re.search(r"versionCode\s*=\s*(\d+)", gradle_text).group(1)
+          vn = re.search(r'versionName\s*=\s*"([^"]+)"', gradle_text).group(1)
+          plist_path = "iosApp/iosApp/Info.plist"
+          with open(plist_path, "rb") as f:
+              plist = plistlib.load(f)
+          plist["CFBundleVersion"] = vc
+          plist["CFBundleShortVersionString"] = vn
+          with open(plist_path, "wb") as f:
+              plistlib.dump(plist, f)
+          EOF
       - name: Build Unsigned iOS App
         run: |
           xcodebuild \

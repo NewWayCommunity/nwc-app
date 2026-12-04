@@ -35,7 +35,8 @@ private const val RELEASES_FALLBACK_URL = "https://github.com/newwaycommunity/nw
 @Composable
 internal fun RemoteUpdateChecker(
     platformKey: String,
-    currentVersionCode: Int,
+    currentVersionCode: Int? = null,
+    currentVersionName: String? = null,
     languageCode: String = "pt"
 ) {
     var showDialog by remember { mutableStateOf(false) }
@@ -43,7 +44,7 @@ internal fun RemoteUpdateChecker(
     var serverChangelog by remember { mutableStateOf("") }
     var updateUrl by remember { mutableStateOf("") }
 
-    LaunchedEffect(platformKey, currentVersionCode) {
+    LaunchedEffect(platformKey, currentVersionCode, currentVersionName) {
         val result = withContext(Dispatchers.Default) {
             runCatching {
                 val client = createPlatformHttpClient()
@@ -51,9 +52,16 @@ internal fun RemoteUpdateChecker(
                     val body = client.get(UPDATE_JSON_URL).bodyAsText()
                     val obj = Json.parseToJsonElement(body).jsonObject
                     val serverCode = obj["versionCode"]?.jsonPrimitive?.intOrNull ?: 0
-                    if (serverCode <= currentVersionCode) return@runCatching null
-
                     val version = obj["version"]?.jsonPrimitive?.content.orEmpty()
+
+                    val hasNewer = when {
+                        !currentVersionName.isNullOrBlank() && version.isNotBlank() ->
+                            isServerVersionNewer(version, currentVersionName)
+                        currentVersionCode != null ->
+                            serverCode > currentVersionCode
+                        else -> false
+                    }
+                    if (!hasNewer) return@runCatching null
                     val changelogObj = obj["changelog"]?.jsonObject
                     val changelog = changelogObj?.get(languageCode)?.jsonPrimitive?.content
                         ?: changelogObj?.get("pt")?.jsonPrimitive?.content
@@ -122,4 +130,16 @@ internal fun RemoteUpdateChecker(
             }
         )
     }
+}
+
+private fun isServerVersionNewer(serverVersion: String, currentVersion: String): Boolean {
+    val serverParts = serverVersion.trim().removePrefix("v").split('.').map { it.toIntOrNull() ?: 0 }
+    val currentParts = currentVersion.trim().removePrefix("v").split('.').map { it.toIntOrNull() ?: 0 }
+    val maxLen = maxOf(serverParts.size, currentParts.size)
+    for (i in 0 until maxLen) {
+        val s = serverParts.getOrElse(i) { 0 }
+        val c = currentParts.getOrElse(i) { 0 }
+        if (s != c) return s > c
+    }
+    return false
 }

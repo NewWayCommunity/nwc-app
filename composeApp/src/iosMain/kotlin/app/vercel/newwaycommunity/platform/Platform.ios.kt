@@ -133,8 +133,9 @@ actual fun PlatformBackHandler(enabled: Boolean, onBack: () -> Unit) {}
 
 @Composable
 actual fun PlatformUpdateChecker() {
-    val versionCode = (NSBundle.mainBundle.infoDictionary?.get("CFBundleVersion") as? String)
-        ?.toIntOrNull() ?: 14
+    val info = NSBundle.mainBundle.infoDictionary
+    val versionCode = (info?.get("CFBundleVersion") as? String)?.toIntOrNull()
+    val versionName = (info?.get("CFBundleShortVersionString") as? String)?.takeIf { it.isNotBlank() }
     val lang = (NSBundle.mainBundle.preferredLocalizations.firstOrNull() as? String)
         ?.substringBefore("-")
         ?.lowercase()
@@ -142,6 +143,7 @@ actual fun PlatformUpdateChecker() {
     app.vercel.newwaycommunity.ui.screen.RemoteUpdateChecker(
         platformKey = "ios",
         currentVersionCode = versionCode,
+        currentVersionName = versionName,
         languageCode = lang
     )
 }

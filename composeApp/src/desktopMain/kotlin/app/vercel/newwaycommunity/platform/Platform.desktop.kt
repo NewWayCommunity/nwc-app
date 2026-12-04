@@ -130,6 +130,10 @@ actual fun PlatformBackHandler(enabled: Boolean, onBack: () -> Unit) {}
 
 @Composable
 actual fun PlatformUpdateChecker() {
+    val currentVersionCode = System.getProperty("app.version.code")?.toIntOrNull()
+    val currentVersionName = System.getProperty("app.version.name")?.takeIf { it.isNotBlank() }
+        ?: System.getProperty("jpackage.app-version")?.takeIf { it.isNotBlank() }
+    if (currentVersionCode == null && currentVersionName == null) return
     val os = System.getProperty("os.name").lowercase()
     val platformKey = when {
         os.contains("win") -> "windows"
@@ -138,7 +142,8 @@ actual fun PlatformUpdateChecker() {
     }
     app.vercel.newwaycommunity.ui.screen.RemoteUpdateChecker(
         platformKey = platformKey,
-        currentVersionCode = 14,
+        currentVersionCode = currentVersionCode,
+        currentVersionName = currentVersionName,
         languageCode = Locale.getDefault().language
     )
 }

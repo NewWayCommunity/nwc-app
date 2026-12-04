@@ -84,14 +84,19 @@ compose.resources {
     generateResClass = always
 }
 
+val androidGradleText = rootProject.file("androidApp/build.gradle.kts").readText()
+val appVersionCode = Regex("""versionCode\s*=\s*(\d+)""").find(androidGradleText)?.groupValues?.get(1)?.toIntOrNull() ?: 1
+val appVersionName = Regex("""versionName\s*=\s*"([^"]+)"""").find(androidGradleText)?.groupValues?.get(1) ?: "1.0.0"
+
 compose.desktop {
     application {
         mainClass = "app.vercel.newwaycommunity.MainKt"
+        jvmArgs("-Dapp.version.code=$appVersionCode", "-Dapp.version.name=$appVersionName")
 
         nativeDistributions {
             targetFormats(TargetFormat.Dmg, TargetFormat.Msi, TargetFormat.Deb)
             packageName = "NewWayCommunity"
-            packageVersion = "3.0.2"
+            packageVersion = appVersionName
             description = "New Way Community"
             vendor = "New Way Community"
 
