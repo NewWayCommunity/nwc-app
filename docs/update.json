@@ -2,8 +2,8 @@
     "version": "3.0.2",
     "versionCode": 16,
     "changelog": {
-        "pt": "fix auth saving on ios/desktop and add refresh button if pulldown thingy is disabled, add f5 support",
-        "en": "fix auth saving on ios/desktop and add refresh button if pulldown thingy is disabled, add f5 support"
+        "pt": "fix card sizr",
+        "en": "fix card sizr"
     },
     "downloadSources": [
         {
