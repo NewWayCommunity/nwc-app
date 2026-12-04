@@ -15,6 +15,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -115,7 +117,7 @@ import app.vercel.newwaycommunity.viewmodel.CatalogViewMode
 import app.vercel.newwaycommunity.viewmodel.MainViewModel
 import kotlinx.coroutines.launch
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class, ExperimentalLayoutApi::class)
 @Composable
 fun MainScreen(viewModel: MainViewModel) {
     val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
@@ -1089,11 +1091,6 @@ fun MainScreen(viewModel: MainViewModel) {
                                     val limitedGames = games.take(visibleItemsCount)
                                     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
                                         val viewportHeight = maxHeight
-                                        val cols = ((maxWidth - 32.dp + 12.dp) / (138.dp + 12.dp))
-                                            .toInt()
-                                            .coerceAtLeast(2)
-                                        val rows = remember(limitedGames, cols) { limitedGames.chunked(cols) }
-
                                         Column(
                                             modifier = Modifier
                                                 .fillMaxWidth()
@@ -1107,31 +1104,21 @@ fun MainScreen(viewModel: MainViewModel) {
                                                     .padding(top = 12.dp, bottom = 16.dp),
                                                 verticalArrangement = Arrangement.spacedBy(12.dp)
                                             ) {
-                                                rows.forEach { rowGames ->
-                                                    Row(
-                                                        modifier = Modifier
-                                                            .fillMaxWidth()
-                                                            .padding(horizontal = 16.dp),
-                                                        horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally)
-                                                    ) {
-                                                        rowGames.forEach { game ->
-                                                            key(game.id) {
-                                                                GameCard(
-                                                                    game = game,
-                                                                    isFavorite = game.id in favorites,
-                                                                    onCardClick = { selectedGameDetail = game },
-                                                                    onFavoriteClick = { viewModel.toggleFavorite(game.id) },
-                                                                    modifier = Modifier
-                                                                        .weight(1f)
-                                                                        .widthIn(max = 138.dp)
-                                                                )
-                                                            }
-                                                        }
-                                                        repeat(cols - rowGames.size) {
-                                                            Spacer(
-                                                                modifier = Modifier
-                                                                    .weight(1f)
-                                                                    .widthIn(max = 138.dp)
+                                                FlowRow(
+                                                    modifier = Modifier
+                                                        .fillMaxWidth()
+                                                        .padding(horizontal = 16.dp),
+                                                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                                                ) {
+                                                    limitedGames.forEach { game ->
+                                                        key(game.id) {
+                                                            GameCard(
+                                                                game = game,
+                                                                isFavorite = game.id in favorites,
+                                                                onCardClick = { selectedGameDetail = game },
+                                                                onFavoriteClick = { viewModel.toggleFavorite(game.id) },
+                                                                modifier = Modifier.width(138.dp)
                                                             )
                                                         }
                                                     }
