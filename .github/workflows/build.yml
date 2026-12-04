@@ -182,6 +182,11 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v7
 
@@ -207,8 +212,9 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Generate and Push docs/update.json
+      - name: Generate update.json for Pages
         run: |
+          mkdir -p pages
           python3 - <<'EOF'
           import glob, json, os, re, subprocess
 
@@ -243,21 +249,18 @@ jobs:
                   "pt": commit_msg,
                   "en": commit_msg,
               },
-              "downloadSources": (
-                  [{"name": "GitHub", "url": platforms["android"]}]
-                  if "android" in platforms
-                  else []
-              ),
               "platforms": platforms,
           }
-          with open("docs/update.json", "w", encoding="utf-8") as f:
+          with open("pages/update.json", "w", encoding="utf-8") as f:
               json.dump(data, f, indent=4, ensure_ascii=False)
               f.write("\n")
           EOF
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add docs/update.json
-          if ! git diff --cached --quiet; then
-            git commit -m "chore: update docs/update.json [skip ci]"
-            git push
-          fi
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: pages
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5
