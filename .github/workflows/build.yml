@@ -108,7 +108,7 @@ jobs:
           if [ -n "$SIGNING_KEY" ]; then
             conveyor "-Kapp.signing-key=$SIGNING_KEY" make site
           else
-            conveyor make site
+            conveyor --passphrase "" make site
           fi
 
       - name: Upload Desktop Artifacts
