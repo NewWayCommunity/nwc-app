@@ -78,11 +78,27 @@ jobs:
           ./gradlew :desktop:build --no-daemon
           ./gradlew --stop || true
 
+      - name: Cache Conveyor
+        id: cache-conveyor
+        uses: actions/cache@v6
+        with:
+          path: |
+            .conveyor
+            ~/.cache/hydraulic/conveyor
+          key: conveyor-21.1-linux-amd64
+
       - name: Install Conveyor
         run: |
-          wget -q https://downloads.hydraulic.dev/conveyor/conveyor-21.1-linux-amd64.tar.gz
-          tar -xzf conveyor-21.1-linux-amd64.tar.gz
-          echo "$PWD/conveyor-21.1-linux-amd64/bin" >> "$GITHUB_PATH"
+          if [ ! -d .conveyor ] || [ -z "$(find .conveyor -type f -name conveyor -executable 2>/dev/null)" ]; then
+            mkdir -p .conveyor
+            wget -q https://downloads.hydraulic.dev/conveyor/conveyor-21.1-linux-amd64.tar.gz
+            tar -xzf conveyor-21.1-linux-amd64.tar.gz -C .conveyor
+            rm -f conveyor-21.1-linux-amd64.tar.gz
+          fi
+          CONVEYOR_BIN="$(dirname "$(find "$PWD/.conveyor" -type f -name conveyor -executable | head -n 1)")"
+          echo "Found Conveyor at: $CONVEYOR_BIN"
+          test -x "$CONVEYOR_BIN/conveyor"
+          echo "$CONVEYOR_BIN" >> "$GITHUB_PATH"
 
       - name: Package Desktop Installers with Conveyor
         env:
@@ -112,6 +128,11 @@ jobs:
           java-version: '17'
           distribution: 'temurin'
           cache: gradle
+      - name: Cache Kotlin/Native (Konan)
+        uses: actions/cache@v6
+        with:
+          path: ~/.konan
+          key: konan-${{ runner.os }}-${{ hashFiles('gradle/libs.versions.toml') }}
       - name: Decode GoogleService-Info.plist
         env:
           FIREBASE_SECRET_PLIST: ${{ secrets.FIREBASE_SECRET_PLIST }}
