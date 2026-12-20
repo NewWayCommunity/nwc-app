@@ -104,12 +104,11 @@ jobs:
         env:
           CONVEYOR_AGREE_TO_LICENSE: 1
           SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
-          CONVEYOR_PASSPHRASE: ci-temp-passphrase
         run: |
           if [ -n "$SIGNING_KEY" ]; then
-            conveyor "-Kapp.signing-key=$SIGNING_KEY" make site
+            conveyor -Kapp.sign=true "-Kapp.signing-key=$SIGNING_KEY" make site
           else
-            conveyor --passphrase=env:CONVEYOR_PASSPHRASE make site
+            conveyor -Kapp.sign=false make site
           fi
 
       - name: Upload Desktop Artifacts
