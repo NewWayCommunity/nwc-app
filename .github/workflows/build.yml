@@ -43,14 +43,11 @@ jobs:
           KEYSTORE_ALIAS: ${{ secrets.KEYSTORE_ALIAS }}
         run: ./gradlew :android:assembleRelease --no-daemon
 
-      - name: Rename APK for Release
-        run: cp android/build/outputs/apk/release/*.apk app-release.apk
-
       - name: Upload Android APK
         uses: actions/upload-artifact@v7
         with:
           name: android-apk
-          path: app-release.apk
+          path: android/build/outputs/apk/release/*.apk
 
   desktop:
     runs-on: ubuntu-latest
@@ -189,6 +186,25 @@ jobs:
           path: dist
           merge-multiple: true
 
+      - name: Separate Release Installers and Pages Files
+        run: |
+          mkdir -p release_files pages
+          for f in dist/*; do
+            [ -f "$f" ] || continue
+            case "$f" in
+              *.apk|*.ipa|*.msix|*.deb|*.tar.gz|*.zip)
+                cp "$f" release_files/
+                ;;
+              *)
+                cp "$f" pages/
+                ;;
+            esac
+          done
+          echo "=== RELEASE FILES ==="
+          ls -la release_files
+          echo "=== PAGES FILES ==="
+          ls -la pages
+
       - name: Delete Old GitHub Release
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -201,13 +217,12 @@ jobs:
           name: "Latest release"
           draft: false
           prerelease: false
-          files: dist/*
+          files: release_files/*
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Generate update.json for Pages
         run: |
-          mkdir -p pages
           python3 - <<'EOF'
           import glob, json, os, re, subprocess
 
@@ -223,17 +238,19 @@ jobs:
 
           base = "https://github.com/newwaycommunity/nwc-app/releases/download/release"
           patterns = {
-              "android": "dist/*.apk",
-              "windows": "dist/*.msix",
-              "macos": "dist/*-mac-*.zip",
-              "linux": "dist/*.deb",
-              "ios": "dist/*.ipa",
+              "android": ["release_files/*.apk"],
+              "windows": ["release_files/*.x64.msix", "release_files/*.msix"],
+              "macos": ["release_files/*-mac-aarch64.zip", "release_files/*-mac-*.zip"],
+              "linux": ["release_files/*amd64*.deb", "release_files/*.deb", "release_files/*-linux-amd64.tar.gz", "release_files/*-linux-*.tar.gz"],
+              "ios": ["release_files/*.ipa"],
           }
           platforms = {}
-          for key, pattern in patterns.items():
-              matches = sorted(glob.glob(pattern))
-              if matches:
-                  platforms[key] = f"{base}/{os.path.basename(matches[0])}"
+          for key, pat_list in patterns.items():
+              for pattern in pat_list:
+                  matches = sorted(glob.glob(pattern))
+                  if matches:
+                      platforms[key] = f"{base}/{os.path.basename(matches[0])}"
+                      break
 
           data = {
               "version": version_name,
