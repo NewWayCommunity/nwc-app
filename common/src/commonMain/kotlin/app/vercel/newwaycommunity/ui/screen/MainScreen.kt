@@ -639,19 +639,6 @@ fun MainScreen(viewModel: MainViewModel) {
                                             }
                                         }
 
-                                        if (!PlatformActions.supportsPullToRefresh) {
-                                            IconButton(
-                                                onClick = { viewModel.refreshCatalog(force = true) },
-                                                enabled = !isLoading
-                                            ) {
-                                                Icon(
-                                                    painter = painterResource(Res.drawable.ic_outline_refresh_24),
-                                                    contentDescription = "Atualizar",
-                                                    tint = MaterialTheme.colorScheme.onSurface
-                                                )
-                                            }
-                                        }
-
                                         IconButton(onClick = { viewModel.selectFavorites() }) {
                                             Icon(
                                                 painter = painterResource(Res.drawable.ic_outline_favorite_24),

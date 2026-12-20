@@ -1,9 +1,26 @@
+extra["versionCode"] = 17
+extra["versionName"] = "3.0.3"
+
+extra["compileSdk"] = 37
+extra["targetSdk"] = 37
+extra["minSdk"] = 24
+
+extra["javaVersionEnum"] = JavaVersion.VERSION_17
+
+extra["groupName"] = "app.vercel.newwaycommunity"
+extra["packageName"] = "app.vercel.newwaycommunity"
+extra["appName"] = "New Way Community"
+
 plugins {
-    id("com.android.application") version "9.5.3" apply false
-    id("com.android.kotlin.multiplatform.library") version "9.5.3" apply false
-    id("org.jetbrains.kotlin.multiplatform") version "2.4.10" apply false
-    id("org.jetbrains.kotlin.plugin.compose") version "2.4.10" apply false
-    id("org.jetbrains.kotlin.plugin.serialization") version "2.4.10" apply false
-    id("org.jetbrains.compose") version "1.10.3" apply false
-    id("com.google.gms.google-services") version "4.4.2" apply false
+    alias(libs.plugins.android.application) apply false
+    alias(libs.plugins.kotlin.multiplatform.android.library) apply false
+    alias(libs.plugins.kotlin.multiplatform) apply false
+    alias(libs.plugins.kotlin.compose) apply false
+    alias(libs.plugins.kotlin.serialization) apply false
+    alias(libs.plugins.compose) apply false
+    alias(libs.plugins.conveyor) apply false
+    alias(libs.plugins.google.services) apply false
 }
+
+group = extra["groupName"].toString()
+version = extra["versionName"].toString()

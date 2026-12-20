@@ -1,10 +1,14 @@
+@file:Suppress("UnstableApiUsage")
+
 pluginManagement {
     repositories {
         google()
         mavenCentral()
         gradlePluginPortal()
+        maven("https://maven.hq.hydraulic.software")
     }
 }
+
 dependencyResolutionManagement {
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
     repositories {
@@ -14,5 +18,6 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "NewWayCommunity"
-include(":androidApp")
-include(":composeApp")
+include(":android")
+include(":desktop")
+include(":common")

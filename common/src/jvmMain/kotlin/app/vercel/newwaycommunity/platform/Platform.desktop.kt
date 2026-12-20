@@ -67,7 +67,7 @@ actual object PlatformActions {
     actual val supportsDynamicColor: Boolean
         get() = DesktopDynamicColor.cachedSeedColor != null
 
-    actual val supportsPullToRefresh: Boolean = false
+    actual val supportsPullToRefresh: Boolean = true
 
     actual fun openUrl(url: String) {
         try {
