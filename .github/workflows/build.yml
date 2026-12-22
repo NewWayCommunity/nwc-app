@@ -189,8 +189,7 @@ jobs:
       - name: Separate Release Installers and Pages Files
         run: |
           mkdir -p release_files pages
-          for f in dist/*; do
-            [ -f "$f" ] || continue
+          find dist -type f | while IFS= read -r f; do
             case "$(basename "$f")" in
               download.html)
                 cp "$f" pages/
@@ -264,6 +263,57 @@ jobs:
           with open("pages/update.json", "w", encoding="utf-8") as f:
               json.dump(data, f, indent=4, ensure_ascii=False)
               f.write("\n")
+
+          dl_path = "pages/download.html"
+          if os.path.isfile(dl_path):
+              release_base = "https://github.com/NewWayCommunity/nwc-app/releases/download/release"
+              pages_base = "https://newwaycommunity.github.io/nwc-app"
+              html = open(dl_path, encoding="utf-8").read()
+
+              # Rewrite relative href/src attributes (skip javascript:, absolute URLs, anchors, etc.)
+              def rewrite_attr(m):
+                  attr, quote, val = m.group(1), m.group(2), m.group(3)
+                  if val.startswith(("http://", "https://", "javascript:", "mailto:", "#", "data:", "//", "/")):
+                      return m.group(0)
+                  fname = val.lstrip("./")
+                  return f'{attr}={quote}{release_base}/{fname}{quote}'
+
+              html = re.sub(r'(href|src)=(["\'])([^"\']+)\2', rewrite_attr, html)
+
+              # Rewrite all Conveyor pages base-url links (including /debian/ subpath and inline shell commands)
+              html = html.replace(f"{pages_base}/debian/", f"{release_base}/")
+              html = html.replace(f"{pages_base}/", f"{release_base}/")
+
+              # Inject Android & iOS download buttons if built
+              mobile_btns = []
+              if "android" in platforms:
+                  mobile_btns.append(
+                      f'<a href="{platforms["android"]}" style="display:inline-flex;align-items:center;gap:8px;'
+                      'padding:12px 22px;border-radius:999px;background:#6750A4;color:#fff;text-decoration:none;'
+                      'font-weight:600;font-family:system-ui,sans-serif;">Android (.apk)</a>'
+                  )
+              if "ios" in platforms:
+                  mobile_btns.append(
+                      f'<a href="{platforms["ios"]}" style="display:inline-flex;align-items:center;gap:8px;'
+                      'padding:12px 22px;border-radius:999px;background:#1C1B1F;color:#fff;text-decoration:none;'
+                      'font-weight:600;font-family:system-ui,sans-serif;">iOS (.ipa)</a>'
+                  )
+              if mobile_btns:
+                  section = (
+                      '<div style="max-width:720px;margin:24px auto 40px;padding:20px;text-align:center;'
+                      'border-radius:16px;border:1px solid rgba(128,128,128,0.25);font-family:system-ui,sans-serif;">'
+                      '<h2 style="margin:0 0 14px;font-size:20px;">Mobile</h2>'
+                      '<div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;">'
+                      + "".join(mobile_btns)
+                      + "</div></div>"
+                  )
+                  if "</body>" in html:
+                      html = html.replace("</body>", section + "\n</body>", 1)
+                  else:
+                      html += "\n" + section
+
+              with open(dl_path, "w", encoding="utf-8") as f:
+                  f.write(html)
           EOF
 
       - name: Upload Pages artifact
