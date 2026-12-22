@@ -116,6 +116,7 @@ import app.vercel.newwaycommunity.platform.PlatformUpdateChecker
 import app.vercel.newwaycommunity.platform.currentTimeMillis
 import app.vercel.newwaycommunity.viewmodel.CatalogViewMode
 import app.vercel.newwaycommunity.viewmodel.MainViewModel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class, ExperimentalLayoutApi::class)
@@ -166,6 +167,14 @@ fun MainScreen(viewModel: MainViewModel) {
         } else {
             viewModel.selectHome()
         }
+    }
+
+    var isPageTransitioning by remember { mutableStateOf(false) }
+
+    LaunchedEffect(viewMode, currentSection, selectedGenre) {
+        isPageTransitioning = true
+        delay(120L)
+        isPageTransitioning = false
     }
 
     LaunchedEffect(viewMode, currentSection, searchQuery, selectedGenre) {
@@ -757,7 +766,7 @@ fun MainScreen(viewModel: MainViewModel) {
                                         }
                                     }
                                 }
-                            } else if (isLoading && !isUserRefreshing) {
+                            } else if ((isLoading && !isUserRefreshing) || isPageTransitioning) {
                                 Box(
                                     modifier = Modifier.fillMaxSize(),
                                     contentAlignment = Alignment.Center
@@ -1016,7 +1025,7 @@ fun MainScreen(viewModel: MainViewModel) {
 
                                     LazyColumn(
                                         modifier = Modifier.fillMaxSize(),
-                                        contentPadding = PaddingValues(top = 12.dp, bottom = 16.dp),
+                                        contentPadding = PaddingValues(top = 12.dp),
                                         verticalArrangement = Arrangement.spacedBy(20.dp)
                                     ) {
                                         if (recentlyUpdated.isNotEmpty()) {
@@ -1076,24 +1085,40 @@ fun MainScreen(viewModel: MainViewModel) {
                                     val limitedGames = games.take(visibleItemsCount)
                                     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
                                         val minCardWidth = if (maxWidth >= 600.dp) 170.dp else 125.dp
-                                        LazyVerticalGrid(
-                                            columns = GridCells.Adaptive(minCardWidth),
+                                        val availableWidth = (maxWidth - 32.dp).coerceAtLeast(minCardWidth)
+                                        val cols = ((availableWidth + 12.dp) / (minCardWidth + 12.dp))
+                                            .toInt()
+                                            .coerceAtLeast(2)
+                                        val cardWidth = (availableWidth - 12.dp * (cols - 1)) / cols
+                                        val rows = remember(limitedGames, cols) { limitedGames.chunked(cols) }
+
+                                        LazyColumn(
                                             modifier = Modifier.fillMaxSize(),
-                                            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 16.dp),
-                                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                            contentPadding = PaddingValues(top = 12.dp),
                                             verticalArrangement = Arrangement.spacedBy(12.dp)
                                         ) {
-                                            items(limitedGames, key = { it.id }) { game ->
-                                                GameCard(
-                                                    game = game,
-                                                    isFavorite = game.id in favorites,
-                                                    onCardClick = { selectedGameDetail = game },
-                                                    onFavoriteClick = { viewModel.toggleFavorite(game.id) },
-                                                    modifier = Modifier.fillMaxWidth()
-                                                )
+                                            items(rows, key = { it.first().id }) { rowGames ->
+                                                Row(
+                                                    modifier = Modifier
+                                                        .fillMaxWidth()
+                                                        .padding(horizontal = 16.dp),
+                                                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                                ) {
+                                                    rowGames.forEach { game ->
+                                                        key(game.id) {
+                                                            GameCard(
+                                                                game = game,
+                                                                isFavorite = game.id in favorites,
+                                                                onCardClick = { selectedGameDetail = game },
+                                                                onFavoriteClick = { viewModel.toggleFavorite(game.id) },
+                                                                modifier = Modifier.width(cardWidth)
+                                                            )
+                                                        }
+                                                    }
+                                                }
                                             }
                                             if (games.size > visibleItemsCount) {
-                                                item(span = { GridItemSpan(maxLineSpan) }, key = "__show_more__") {
+                                                item(key = "__show_more__") {
                                                     Box(
                                                         modifier = Modifier
                                                             .fillMaxWidth()
@@ -1109,7 +1134,7 @@ fun MainScreen(viewModel: MainViewModel) {
                                                     }
                                                 }
                                             }
-                                            item(span = { GridItemSpan(maxLineSpan) }, key = "__footer__") {
+                                            item(key = "__footer__") {
                                                 SiteFooter(
                                                     onDiscordClick = {
                                                         PlatformActions.openUrl(NwcConstants.DISCORD_INVITE_URL)

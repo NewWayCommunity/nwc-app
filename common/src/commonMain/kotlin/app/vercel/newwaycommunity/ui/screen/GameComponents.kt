@@ -17,6 +17,7 @@ import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -81,7 +82,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
-import coil3.compose.SubcomposeAsyncImage
+import coil3.compose.AsyncImagePainter
 import app.vercel.newwaycommunity.resources.*
 import app.vercel.newwaycommunity.model.Game
 import app.vercel.newwaycommunity.model.NwcConstants
@@ -123,40 +124,41 @@ fun LoadingAsyncImage(
     contentDescription: String?,
     modifier: Modifier = Modifier,
     contentScale: ContentScale = ContentScale.Crop,
-    indicatorSize: Dp = 32.dp
+    indicatorSize: Dp = 48.dp
 ) {
     val placeholderColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.45f)
-    SubcomposeAsyncImage(
-        model = model,
-        contentDescription = contentDescription,
-        modifier = modifier,
-        contentScale = contentScale,
-        loading = {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(placeholderColor),
-                contentAlignment = Alignment.Center
-            ) {
+    var imageState by remember(model) {
+        mutableStateOf<AsyncImagePainter.State>(AsyncImagePainter.State.Loading(null))
+    }
+
+    Box(
+        modifier = modifier.background(
+            if (imageState is AsyncImagePainter.State.Success) Color.Transparent else placeholderColor
+        ),
+        contentAlignment = Alignment.Center
+    ) {
+        AsyncImage(
+            model = model,
+            contentDescription = contentDescription,
+            modifier = Modifier.fillMaxSize(),
+            contentScale = contentScale,
+            onState = { imageState = it }
+        )
+        when (imageState) {
+            is AsyncImagePainter.State.Loading, is AsyncImagePainter.State.Empty -> {
                 ContainedLoadingIndicator(modifier = Modifier.size(indicatorSize))
             }
-        },
-        error = {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(placeholderColor),
-                contentAlignment = Alignment.Center
-            ) {
+            is AsyncImagePainter.State.Error -> {
                 Icon(
                     painter = painterResource(Res.drawable.ic_outline_videogame_asset_24),
                     contentDescription = null,
-                    modifier = Modifier.size((indicatorSize * 0.9f).coerceAtMost(36.dp)),
+                    modifier = Modifier.size((indicatorSize * 0.75f).coerceAtMost(36.dp)),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f)
                 )
             }
+            is AsyncImagePainter.State.Success -> Unit
         }
-    )
+    }
 }
 
 @Composable
@@ -183,7 +185,7 @@ fun HomeHeroCard(
                     contentDescription = game.name,
                     modifier = Modifier.fillMaxSize(),
                     contentScale = ContentScale.Crop,
-                    indicatorSize = 40.dp
+                    indicatorSize = 48.dp
                 )
             } else if (game.iconUrl.isNotBlank()) {
                 Box(
@@ -430,7 +432,7 @@ fun GameCard(
                         contentDescription = game.name,
                         modifier = Modifier.fillMaxSize(),
                         contentScale = ContentScale.Crop,
-                        indicatorSize = 30.dp
+                        indicatorSize = 48.dp
                     )
                 } else {
                     Icon(
@@ -610,7 +612,7 @@ fun GameDetailSheet(
                         contentDescription = game.name,
                         modifier = Modifier.fillMaxSize(),
                         contentScale = ContentScale.Crop,
-                        indicatorSize = 42.dp
+                        indicatorSize = 48.dp
                     )
                 } else {
                     Box(
@@ -699,7 +701,7 @@ fun GameDetailSheet(
                                 .size(58.dp)
                                 .clip(RoundedCornerShape(16.dp)),
                             contentScale = ContentScale.Crop,
-                            indicatorSize = 24.dp
+                            indicatorSize = 36.dp
                         )
                     }
                     Column(modifier = Modifier.weight(1f)) {
@@ -939,18 +941,23 @@ fun GenreCarouselRow(
             }
         }
 
-        LazyRow(
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            contentPadding = PaddingValues(end = 8.dp)
-        ) {
-            items(games, key = { it.id }) { game ->
-                GameCard(
-                    game = game,
-                    isFavorite = game.id in favorites,
-                    onCardClick = { onGameClick(game) },
-                    onFavoriteClick = { onFavoriteClick(game) },
-                    modifier = Modifier.width(138.dp)
-                )
+        BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+            val minCardWidth = if (maxWidth >= 600.dp) 170.dp else 125.dp
+            val cols = ((maxWidth + 12.dp) / (minCardWidth + 12.dp)).toInt().coerceAtLeast(2)
+            val cardWidth = (maxWidth - 12.dp * (cols - 1)) / cols
+            LazyRow(
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                contentPadding = PaddingValues(end = 8.dp)
+            ) {
+                items(games, key = { it.id }) { game ->
+                    GameCard(
+                        game = game,
+                        isFavorite = game.id in favorites,
+                        onCardClick = { onGameClick(game) },
+                        onFavoriteClick = { onFavoriteClick(game) },
+                        modifier = Modifier.width(cardWidth)
+                    )
+                }
             }
         }
     }
