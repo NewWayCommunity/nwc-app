@@ -50,6 +50,7 @@ import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
@@ -77,8 +78,10 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.DrawableResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
+import coil3.compose.SubcomposeAsyncImage
 import app.vercel.newwaycommunity.resources.*
 import app.vercel.newwaycommunity.model.Game
 import app.vercel.newwaycommunity.model.NwcConstants
@@ -113,68 +116,47 @@ fun PlatformPullToRefreshBox(
     }
 }
 
-fun Modifier.shimmerModifier(): Modifier = composed {
-    val transition = rememberInfiniteTransition(label = "Shimmer")
-    val translateAnim by transition.animateFloat(
-        initialValue = 0f,
-        targetValue = 1000f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 1100, easing = LinearEasing),
-            repeatMode = RepeatMode.Restart
-        ),
-        label = "ShimmerTranslate"
-    )
-
-    val brush = Brush.linearGradient(
-        colors = listOf(
-            MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.65f),
-            MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.25f),
-            MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.65f),
-        ),
-        start = Offset(10f, 10f),
-        end = Offset(translateAnim, translateAnim)
-    )
-
-    background(brush)
-}
-
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun ExpressiveLoadingBanner(modifier: Modifier = Modifier) {
-    Box(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(vertical = 12.dp),
-        contentAlignment = Alignment.Center
-    ) {
-        ContainedLoadingIndicator(modifier = Modifier.size(48.dp))
-    }
-}
-
-@Composable
-fun ShimmerGameCardItem(modifier: Modifier = Modifier) {
-    Card(
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(22.dp),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)
-    ) {
-        Column(modifier = Modifier.padding(10.dp)) {
+fun LoadingAsyncImage(
+    model: Any?,
+    contentDescription: String?,
+    modifier: Modifier = Modifier,
+    contentScale: ContentScale = ContentScale.Crop,
+    indicatorSize: Dp = 32.dp
+) {
+    val placeholderColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.45f)
+    SubcomposeAsyncImage(
+        model = model,
+        contentDescription = contentDescription,
+        modifier = modifier,
+        contentScale = contentScale,
+        loading = {
             Box(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .aspectRatio(1f)
-                    .clip(RoundedCornerShape(16.dp))
-                    .shimmerModifier()
-            )
-            Spacer(modifier = Modifier.height(10.dp))
-            Box(modifier = Modifier.width(72.dp).height(14.dp).clip(CircleShape).shimmerModifier())
-            Spacer(modifier = Modifier.height(8.dp))
-            Box(modifier = Modifier.fillMaxWidth(0.85f).height(16.dp).clip(RoundedCornerShape(6.dp)).shimmerModifier())
-            Spacer(modifier = Modifier.height(8.dp))
-            Box(modifier = Modifier.fillMaxWidth(0.55f).height(12.dp).clip(RoundedCornerShape(6.dp)).shimmerModifier())
+                    .fillMaxSize()
+                    .background(placeholderColor),
+                contentAlignment = Alignment.Center
+            ) {
+                ContainedLoadingIndicator(modifier = Modifier.size(indicatorSize))
+            }
+        },
+        error = {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(placeholderColor),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    painter = painterResource(Res.drawable.ic_outline_videogame_asset_24),
+                    contentDescription = null,
+                    modifier = Modifier.size((indicatorSize * 0.9f).coerceAtMost(36.dp)),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f)
+                )
+            }
         }
-    }
+    )
 }
 
 @Composable
@@ -196,11 +178,12 @@ fun HomeHeroCard(
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
             if (game.bannerUrl.isNotBlank()) {
-                AsyncImage(
+                LoadingAsyncImage(
                     model = game.bannerUrl,
                     contentDescription = game.name,
                     modifier = Modifier.fillMaxSize(),
-                    contentScale = ContentScale.Crop
+                    contentScale = ContentScale.Crop,
+                    indicatorSize = 40.dp
                 )
             } else if (game.iconUrl.isNotBlank()) {
                 Box(
@@ -216,14 +199,15 @@ fun HomeHeroCard(
                         ),
                     contentAlignment = Alignment.CenterEnd
                 ) {
-                    AsyncImage(
+                    LoadingAsyncImage(
                         model = game.iconUrl,
                         contentDescription = null,
                         modifier = Modifier
                             .padding(end = 24.dp)
                             .size(110.dp)
                             .clip(RoundedCornerShape(24.dp)),
-                        contentScale = ContentScale.Crop
+                        contentScale = ContentScale.Crop,
+                        indicatorSize = 32.dp
                     )
                 }
             }
@@ -441,11 +425,12 @@ fun GameCard(
             ) {
                 val imageModel = game.iconUrl.ifBlank { game.bannerUrl }
                 if (imageModel.isNotBlank()) {
-                    AsyncImage(
+                    LoadingAsyncImage(
                         model = imageModel,
                         contentDescription = game.name,
                         modifier = Modifier.fillMaxSize(),
-                        contentScale = ContentScale.Crop
+                        contentScale = ContentScale.Crop,
+                        indicatorSize = 30.dp
                     )
                 } else {
                     Icon(
@@ -620,11 +605,12 @@ fun GameDetailSheet(
                     .clip(RoundedCornerShape(24.dp))
             ) {
                 if (game.bannerUrl.isNotBlank()) {
-                    AsyncImage(
+                    LoadingAsyncImage(
                         model = game.bannerUrl,
                         contentDescription = game.name,
                         modifier = Modifier.fillMaxSize(),
-                        contentScale = ContentScale.Crop
+                        contentScale = ContentScale.Crop,
+                        indicatorSize = 42.dp
                     )
                 } else {
                     Box(
@@ -657,7 +643,7 @@ fun GameDetailSheet(
                 ) {
                     FilledIconButton(
                         onClick = onShareClick,
-                        modifier = Modifier.size(44.dp),
+                        modifier = Modifier.size(38.dp),
                         colors = IconButtonDefaults.filledIconButtonColors(
                             containerColor = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.9f),
                             contentColor = MaterialTheme.colorScheme.onSurface
@@ -666,12 +652,12 @@ fun GameDetailSheet(
                         Icon(
                             painterResource(Res.drawable.ic_outline_share_24),
                             contentDescription = "Compartilhar",
-                            modifier = Modifier.size(22.dp)
+                            modifier = Modifier.size(19.dp)
                         )
                     }
                     FilledIconButton(
                         onClick = onFavoriteClick,
-                        modifier = Modifier.size(44.dp),
+                        modifier = Modifier.size(38.dp),
                         colors = IconButtonDefaults.filledIconButtonColors(
                             containerColor = if (isFavorite) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.9f),
                             contentColor = if (isFavorite) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface
@@ -680,12 +666,12 @@ fun GameDetailSheet(
                         Icon(
                             painter = painterResource(Res.drawable.ic_outline_favorite_24),
                             contentDescription = "Favoritar",
-                            modifier = Modifier.size(22.dp)
+                            modifier = Modifier.size(19.dp)
                         )
                     }
                     FilledIconButton(
                         onClick = onDismiss,
-                        modifier = Modifier.size(44.dp),
+                        modifier = Modifier.size(38.dp),
                         colors = IconButtonDefaults.filledIconButtonColors(
                             containerColor = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.9f),
                             contentColor = MaterialTheme.colorScheme.onSurface
@@ -694,7 +680,7 @@ fun GameDetailSheet(
                         Icon(
                             painter = painterResource(Res.drawable.ic_outline_close_24),
                             contentDescription = "Fechar",
-                            modifier = Modifier.size(22.dp)
+                            modifier = Modifier.size(19.dp)
                         )
                     }
                 }
@@ -706,14 +692,14 @@ fun GameDetailSheet(
                     horizontalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
                     if (game.iconUrl.isNotBlank()) {
-                        AsyncImage(
+                        LoadingAsyncImage(
                             model = game.iconUrl,
                             contentDescription = null,
                             modifier = Modifier
                                 .size(58.dp)
-                                .clip(RoundedCornerShape(16.dp))
-                                .background(MaterialTheme.colorScheme.surfaceContainerHigh),
-                            contentScale = ContentScale.Crop
+                                .clip(RoundedCornerShape(16.dp)),
+                            contentScale = ContentScale.Crop,
+                            indicatorSize = 24.dp
                         )
                     }
                     Column(modifier = Modifier.weight(1f)) {

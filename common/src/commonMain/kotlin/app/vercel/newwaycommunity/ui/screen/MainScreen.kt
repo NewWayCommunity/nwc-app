@@ -61,6 +61,7 @@ import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialExpressiveTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalDrawerSheet
@@ -757,20 +758,11 @@ fun MainScreen(viewModel: MainViewModel) {
                                     }
                                 }
                             } else if (isLoading && !isUserRefreshing) {
-                                BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-                                    val minCardWidth = if (maxWidth >= 600.dp) 170.dp else 125.dp
-                                    Column(modifier = Modifier.fillMaxSize()) {
-                                        ExpressiveLoadingBanner()
-                                        LazyVerticalGrid(
-                                            columns = GridCells.Adaptive(minCardWidth),
-                                            modifier = Modifier.fillMaxSize(),
-                                            contentPadding = PaddingValues(16.dp),
-                                            verticalArrangement = Arrangement.spacedBy(12.dp),
-                                            horizontalArrangement = Arrangement.spacedBy(12.dp)
-                                        ) {
-                                            items(12) { ShimmerGameCardItem() }
-                                        }
-                                    }
+                                Box(
+                                    modifier = Modifier.fillMaxSize(),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    LoadingIndicator(modifier = Modifier.size(48.dp))
                                 }
                             } else if (viewMode == CatalogViewMode.HOME && searchQuery.isBlank()) {
                                 // HOME SCREEN (matching website: Hero + Categories + Recent Releases Carousel)
@@ -1022,62 +1014,54 @@ fun MainScreen(viewModel: MainViewModel) {
                                         }
                                     }
 
-                                    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-                                        val viewportHeight = maxHeight
-                                        Column(
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .verticalScroll(rememberScrollState())
-                                                .heightIn(min = viewportHeight),
-                                            verticalArrangement = Arrangement.SpaceBetween
-                                        ) {
-                                            Column(
-                                                modifier = Modifier
-                                                    .fillMaxWidth()
-                                                    .padding(top = 12.dp, bottom = 16.dp),
-                                                verticalArrangement = Arrangement.spacedBy(20.dp)
-                                            ) {
-                                                if (recentlyUpdated.isNotEmpty()) {
-                                                    Box(modifier = Modifier.padding(horizontal = 16.dp)) {
-                                                        GenreCarouselRow(
-                                                            title = "Atualizados recentemente",
-                                                            count = recentlyUpdated.size,
-                                                            games = recentlyUpdated,
-                                                            favorites = favorites,
-                                                            iconRes = Res.drawable.ic_outline_update_24,
-                                                            onGameClick = { selectedGameDetail = it },
-                                                            onFavoriteClick = { viewModel.toggleFavorite(it.id) }
-                                                        )
-                                                    }
-                                                }
-                                                if (pinnedGames.isNotEmpty()) {
-                                                    Box(modifier = Modifier.padding(horizontal = 16.dp)) {
-                                                        GenreCarouselRow(
-                                                            title = "Fixados",
-                                                            count = pinnedGames.size,
-                                                            games = pinnedGames,
-                                                            favorites = favorites,
-                                                            iconRes = Res.drawable.ic_outline_keep_24,
-                                                            onGameClick = { selectedGameDetail = it },
-                                                            onFavoriteClick = { viewModel.toggleFavorite(it.id) }
-                                                        )
-                                                    }
-                                                }
-                                                genreGroups.forEach { (genreTitle, genreList) ->
-                                                    key(genreTitle) {
-                                                        Box(modifier = Modifier.padding(horizontal = 16.dp)) {
-                                                            GenreCarouselRow(
-                                                                title = genreTitle,
-                                                                count = genreList.size,
-                                                                games = genreList,
-                                                                favorites = favorites,
-                                                                onGameClick = { selectedGameDetail = it },
-                                                                onFavoriteClick = { viewModel.toggleFavorite(it.id) }
-                                                            )
-                                                        }
-                                                    }
+                                    LazyColumn(
+                                        modifier = Modifier.fillMaxSize(),
+                                        contentPadding = PaddingValues(top = 12.dp, bottom = 16.dp),
+                                        verticalArrangement = Arrangement.spacedBy(20.dp)
+                                    ) {
+                                        if (recentlyUpdated.isNotEmpty()) {
+                                            item(key = "__recently_updated__") {
+                                                Box(modifier = Modifier.padding(horizontal = 16.dp)) {
+                                                    GenreCarouselRow(
+                                                        title = "Atualizados recentemente",
+                                                        count = recentlyUpdated.size,
+                                                        games = recentlyUpdated,
+                                                        favorites = favorites,
+                                                        iconRes = Res.drawable.ic_outline_update_24,
+                                                        onGameClick = { selectedGameDetail = it },
+                                                        onFavoriteClick = { viewModel.toggleFavorite(it.id) }
+                                                    )
                                                 }
                                             }
+                                        }
+                                        if (pinnedGames.isNotEmpty()) {
+                                            item(key = "__pinned__") {
+                                                Box(modifier = Modifier.padding(horizontal = 16.dp)) {
+                                                    GenreCarouselRow(
+                                                        title = "Fixados",
+                                                        count = pinnedGames.size,
+                                                        games = pinnedGames,
+                                                        favorites = favorites,
+                                                        iconRes = Res.drawable.ic_outline_keep_24,
+                                                        onGameClick = { selectedGameDetail = it },
+                                                        onFavoriteClick = { viewModel.toggleFavorite(it.id) }
+                                                    )
+                                                }
+                                            }
+                                        }
+                                        items(genreGroups, key = { it.key }) { (genreTitle, genreList) ->
+                                            Box(modifier = Modifier.padding(horizontal = 16.dp)) {
+                                                GenreCarouselRow(
+                                                    title = genreTitle,
+                                                    count = genreList.size,
+                                                    games = genreList,
+                                                    favorites = favorites,
+                                                    onGameClick = { selectedGameDetail = it },
+                                                    onFavoriteClick = { viewModel.toggleFavorite(it.id) }
+                                                )
+                                            }
+                                        }
+                                        item(key = "__footer__") {
                                             SiteFooter(
                                                 onDiscordClick = {
                                                     PlatformActions.openUrl(NwcConstants.DISCORD_INVITE_URL)
@@ -1091,46 +1075,25 @@ fun MainScreen(viewModel: MainViewModel) {
                                 } else {
                                     val limitedGames = games.take(visibleItemsCount)
                                     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-                                        val viewportHeight = maxHeight
                                         val minCardWidth = if (maxWidth >= 600.dp) 170.dp else 125.dp
-                                        val availableWidth = (maxWidth - 32.dp).coerceAtLeast(minCardWidth)
-                                        val cols = ((availableWidth + 12.dp) / (minCardWidth + 12.dp))
-                                            .toInt()
-                                            .coerceAtLeast(2)
-                                        val cardWidth = (availableWidth - 12.dp * (cols - 1)) / cols
-                                        Column(
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .verticalScroll(rememberScrollState())
-                                                .heightIn(min = viewportHeight),
-                                            verticalArrangement = Arrangement.SpaceBetween
+                                        LazyVerticalGrid(
+                                            columns = GridCells.Adaptive(minCardWidth),
+                                            modifier = Modifier.fillMaxSize(),
+                                            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 16.dp),
+                                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                            verticalArrangement = Arrangement.spacedBy(12.dp)
                                         ) {
-                                            Column(
-                                                modifier = Modifier
-                                                    .fillMaxWidth()
-                                                    .padding(top = 12.dp, bottom = 16.dp),
-                                                verticalArrangement = Arrangement.spacedBy(12.dp)
-                                            ) {
-                                                FlowRow(
-                                                    modifier = Modifier
-                                                        .fillMaxWidth()
-                                                        .padding(horizontal = 16.dp),
-                                                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                                                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                                                ) {
-                                                    limitedGames.forEach { game ->
-                                                        key(game.id) {
-                                                            GameCard(
-                                                                game = game,
-                                                                isFavorite = game.id in favorites,
-                                                                onCardClick = { selectedGameDetail = game },
-                                                                onFavoriteClick = { viewModel.toggleFavorite(game.id) },
-                                                                modifier = Modifier.width(cardWidth)
-                                                            )
-                                                        }
-                                                    }
-                                                }
-                                                if (games.size > visibleItemsCount) {
+                                            items(limitedGames, key = { it.id }) { game ->
+                                                GameCard(
+                                                    game = game,
+                                                    isFavorite = game.id in favorites,
+                                                    onCardClick = { selectedGameDetail = game },
+                                                    onFavoriteClick = { viewModel.toggleFavorite(game.id) },
+                                                    modifier = Modifier.fillMaxWidth()
+                                                )
+                                            }
+                                            if (games.size > visibleItemsCount) {
+                                                item(span = { GridItemSpan(maxLineSpan) }, key = "__show_more__") {
                                                     Box(
                                                         modifier = Modifier
                                                             .fillMaxWidth()
@@ -1146,14 +1109,16 @@ fun MainScreen(viewModel: MainViewModel) {
                                                     }
                                                 }
                                             }
-                                            SiteFooter(
-                                                onDiscordClick = {
-                                                    PlatformActions.openUrl(NwcConstants.DISCORD_INVITE_URL)
-                                                },
-                                                onTelegramClick = {
-                                                    PlatformActions.openUrl(NwcConstants.TELEGRAM_URL)
-                                                }
-                                            )
+                                            item(span = { GridItemSpan(maxLineSpan) }, key = "__footer__") {
+                                                SiteFooter(
+                                                    onDiscordClick = {
+                                                        PlatformActions.openUrl(NwcConstants.DISCORD_INVITE_URL)
+                                                    },
+                                                    onTelegramClick = {
+                                                        PlatformActions.openUrl(NwcConstants.TELEGRAM_URL)
+                                                    }
+                                                )
+                                            }
                                         }
                                     }
                                 }

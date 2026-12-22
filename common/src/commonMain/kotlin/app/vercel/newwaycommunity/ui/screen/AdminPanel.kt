@@ -540,14 +540,14 @@ private fun AdminGameRow(
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 if (game.iconUrl.isNotBlank()) {
-                    AsyncImage(
+                    LoadingAsyncImage(
                         model = game.iconUrl,
                         contentDescription = null,
                         modifier = Modifier
                             .size(44.dp)
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(MaterialTheme.colorScheme.surfaceContainerHigh),
-                        contentScale = ContentScale.Crop
+                            .clip(RoundedCornerShape(12.dp)),
+                        contentScale = ContentScale.Crop,
+                        indicatorSize = 20.dp
                     )
                 } else {
                     Surface(
