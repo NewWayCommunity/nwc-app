@@ -1084,7 +1084,7 @@ fun MainScreen(viewModel: MainViewModel) {
                                 } else {
                                     val limitedGames = games.take(visibleItemsCount)
                                     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-                                        val minCardWidth = if (maxWidth >= 600.dp) 170.dp else 125.dp
+                                        val minCardWidth = if (maxWidth >= 640.dp) 136.dp else 100.dp
                                         val availableWidth = (maxWidth - 32.dp).coerceAtLeast(minCardWidth)
                                         val cols = ((availableWidth + 12.dp) / (minCardWidth + 12.dp))
                                             .toInt()

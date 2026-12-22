@@ -942,9 +942,7 @@ fun GenreCarouselRow(
         }
 
         BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-            val minCardWidth = if (maxWidth >= 600.dp) 170.dp else 125.dp
-            val cols = ((maxWidth + 12.dp) / (minCardWidth + 12.dp)).toInt().coerceAtLeast(2)
-            val cardWidth = (maxWidth - 12.dp * (cols - 1)) / cols
+            val cardWidth = if (maxWidth >= 640.dp) 136.dp else 120.dp
             LazyRow(
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 contentPadding = PaddingValues(end = 8.dp)
