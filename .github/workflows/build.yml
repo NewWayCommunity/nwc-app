@@ -191,12 +191,12 @@ jobs:
           mkdir -p release_files pages
           for f in dist/*; do
             [ -f "$f" ] || continue
-            case "$f" in
-              *.apk|*.ipa|*.msix|*.deb|*.tar.gz|*.zip)
-                cp "$f" release_files/
+            case "$(basename "$f")" in
+              download.html)
+                cp "$f" pages/
                 ;;
               *)
-                cp "$f" pages/
+                cp "$f" release_files/
                 ;;
             esac
           done
