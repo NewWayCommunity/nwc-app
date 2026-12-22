@@ -353,20 +353,31 @@ fun MainScreen(viewModel: MainViewModel) {
                                         )
                                     }
 
+                                    val isFavSelected = viewMode == CatalogViewMode.FAVORITES
                                     NavigationDrawerItem(
                                         label = { Text("Favoritos", style = MaterialTheme.typography.labelLarge) },
                                         icon = { Icon(painterResource(Res.drawable.ic_outline_favorite_24), contentDescription = "Favoritos") },
                                         badge = {
                                             if (favorites.isNotEmpty()) {
-                                                Badge { Text(favorites.size.toString()) }
+                                                Badge(
+                                                    containerColor = if (isFavSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHighest,
+                                                    contentColor = if (isFavSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
+                                                ) {
+                                                    Text(favorites.size.toString())
+                                                }
                                             }
                                         },
-                                        selected = viewMode == CatalogViewMode.FAVORITES,
+                                        selected = isFavSelected,
                                         onClick = {
                                             viewModel.selectFavorites()
                                             scope.launch { drawerState.close() }
                                         },
                                         shape = CircleShape,
+                                        colors = NavigationDrawerItemDefaults.colors(
+                                            selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                                            selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                                            selectedTextColor = MaterialTheme.colorScheme.onPrimaryContainer
+                                        ),
                                         modifier = Modifier
                                             .fillMaxWidth()
                                             .padding(horizontal = 12.dp, vertical = 2.dp)
@@ -746,16 +757,19 @@ fun MainScreen(viewModel: MainViewModel) {
                                     }
                                 }
                             } else if (isLoading && !isUserRefreshing) {
-                                Column(modifier = Modifier.fillMaxSize()) {
-                                    ExpressiveLoadingBanner()
-                                    LazyVerticalGrid(
-                                        columns = GridCells.Adaptive(130.dp),
-                                        modifier = Modifier.fillMaxSize(),
-                                        contentPadding = PaddingValues(16.dp),
-                                        verticalArrangement = Arrangement.spacedBy(12.dp),
-                                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                                    ) {
-                                        items(6) { ShimmerGameCardItem() }
+                                BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+                                    val minCardWidth = if (maxWidth >= 600.dp) 170.dp else 125.dp
+                                    Column(modifier = Modifier.fillMaxSize()) {
+                                        ExpressiveLoadingBanner()
+                                        LazyVerticalGrid(
+                                            columns = GridCells.Adaptive(minCardWidth),
+                                            modifier = Modifier.fillMaxSize(),
+                                            contentPadding = PaddingValues(16.dp),
+                                            verticalArrangement = Arrangement.spacedBy(12.dp),
+                                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                        ) {
+                                            items(12) { ShimmerGameCardItem() }
+                                        }
                                     }
                                 }
                             } else if (viewMode == CatalogViewMode.HOME && searchQuery.isBlank()) {
@@ -1078,6 +1092,12 @@ fun MainScreen(viewModel: MainViewModel) {
                                     val limitedGames = games.take(visibleItemsCount)
                                     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
                                         val viewportHeight = maxHeight
+                                        val minCardWidth = if (maxWidth >= 600.dp) 170.dp else 125.dp
+                                        val availableWidth = (maxWidth - 32.dp).coerceAtLeast(minCardWidth)
+                                        val cols = ((availableWidth + 12.dp) / (minCardWidth + 12.dp))
+                                            .toInt()
+                                            .coerceAtLeast(2)
+                                        val cardWidth = (availableWidth - 12.dp * (cols - 1)) / cols
                                         Column(
                                             modifier = Modifier
                                                 .fillMaxWidth()
@@ -1105,7 +1125,7 @@ fun MainScreen(viewModel: MainViewModel) {
                                                                 isFavorite = game.id in favorites,
                                                                 onCardClick = { selectedGameDetail = game },
                                                                 onFavoriteClick = { viewModel.toggleFavorite(game.id) },
-                                                                modifier = Modifier.width(138.dp)
+                                                                modifier = Modifier.width(cardWidth)
                                                             )
                                                         }
                                                     }

@@ -1,5 +1,5 @@
-extra["versionCode"] = 17
-extra["versionName"] = "3.0.3"
+extra["versionCode"] = 18
+extra["versionName"] = "3.0.4"
 
 extra["compileSdk"] = 37
 extra["targetSdk"] = 37

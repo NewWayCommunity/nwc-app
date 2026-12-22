@@ -657,15 +657,21 @@ fun GameDetailSheet(
                 ) {
                     FilledIconButton(
                         onClick = onShareClick,
+                        modifier = Modifier.size(44.dp),
                         colors = IconButtonDefaults.filledIconButtonColors(
                             containerColor = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.9f),
                             contentColor = MaterialTheme.colorScheme.onSurface
                         )
                     ) {
-                        Icon(painterResource(Res.drawable.ic_outline_share_24), contentDescription = "Compartilhar")
+                        Icon(
+                            painterResource(Res.drawable.ic_outline_share_24),
+                            contentDescription = "Compartilhar",
+                            modifier = Modifier.size(22.dp)
+                        )
                     }
                     FilledIconButton(
                         onClick = onFavoriteClick,
+                        modifier = Modifier.size(44.dp),
                         colors = IconButtonDefaults.filledIconButtonColors(
                             containerColor = if (isFavorite) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.9f),
                             contentColor = if (isFavorite) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface
@@ -673,7 +679,22 @@ fun GameDetailSheet(
                     ) {
                         Icon(
                             painter = painterResource(Res.drawable.ic_outline_favorite_24),
-                            contentDescription = "Favoritar"
+                            contentDescription = "Favoritar",
+                            modifier = Modifier.size(22.dp)
+                        )
+                    }
+                    FilledIconButton(
+                        onClick = onDismiss,
+                        modifier = Modifier.size(44.dp),
+                        colors = IconButtonDefaults.filledIconButtonColors(
+                            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.9f),
+                            contentColor = MaterialTheme.colorScheme.onSurface
+                        )
+                    ) {
+                        Icon(
+                            painter = painterResource(Res.drawable.ic_outline_close_24),
+                            contentDescription = "Fechar",
+                            modifier = Modifier.size(22.dp)
                         )
                     }
                 }
@@ -791,7 +812,7 @@ fun GameDetailSheet(
 
                 Spacer(modifier = Modifier.height(16.dp))
                 Text(
-                    text = game.description.ifBlank { "Sem descrição disponível." },
+                    text = game.description.ifBlank { "Sem descrição ainda." },
                     style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
